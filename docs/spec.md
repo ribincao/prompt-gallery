@@ -159,8 +159,8 @@ Search matches title, prompt text, tags and notes. The data model is unchanged.
 **Prompt detail** (opens when a card is clicked):
 - Title and the full prompt text, with a big **Copy prompt** button (shows "Copied").
 - Edit button: edit title, text, categories, source URL, notes.
-- **Try with another photo**: collapsed by default (open state remembered in
-  `gallery-try-open`). Opened, it shows a name search, photo-tag chips with counts (selected
+- **Try with another photo**: sits below the results and is collapsed every time a prompt is
+  opened or created (nothing is remembered), so the page leads with its results. Opened, it shows a name search, photo-tag chips with counts (selected
   tags combine with AND; **All** clears) and a grid of every matching photo. Clicking a photo
   selects it (⌘C copies the original; Add result pre-links it); dragging starts a native drag
   into other apps. A second **Copy prompt** button sits in the panel header.

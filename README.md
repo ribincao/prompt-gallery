@@ -46,7 +46,8 @@ Drag the thumbnail straight into the chat instead.
   pile with a count. Drop files onto a card to add results to it.
 - **Categories** to find prompts fast (Design, Story, Sticker…), with one-click **Copy prompt**
   and **Favorites**.
-- **Try with another photo**: on a prompt's page, open a panel with every photo you have, filter
+- **Try with another photo**: below a prompt's results, click **Choose a photo…** to open a panel
+  with every photo you have (it starts collapsed, so the page leads with results), filter
   it by tags (they combine) or by name, then drag a photo into ChatGPT or click it and press ⌘C.
   The photo you picked is pre-linked when you add the result.
 - **Add results fast**: paste a copied image with ⌘V, drop files, or use

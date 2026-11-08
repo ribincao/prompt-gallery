@@ -287,6 +287,7 @@ function renderView() {
   if (!library) return;
   renderSidebar();
   if (promptId && !prompt()) promptId = null;
+  if (!promptId) tryPromptId = null; // leaving a prompt page collapses Try for the next visit
   if (promptId) {
     renderPrompt();
     promptGrid.afterRender();
@@ -310,7 +311,8 @@ function renderView() {
 }
 // "Try with another photo": every photo, filtered by photo tags (AND) and name, ready to drag or ⌘C.
 const tryState = { open: false, tags: [], query: "" };
-try { tryState.open = localStorage.getItem("gallery-try-open") === "true"; } catch {}
+// Collapsed whenever a prompt opens, so the page leads with its results; opening it is per visit.
+let tryPromptId = null;
 function tryMatches() {
   const q = tryState.query.trim().toLowerCase();
   return library.sources.filter((s) => tryState.tags.every((t) => s.tags.includes(t)) &&
@@ -358,8 +360,9 @@ function measurePromptText() {
 }
 function renderPrompt() {
   const p = prompt();
+  if (p.id !== tryPromptId) { tryPromptId = p.id; tryState.open = false; tryState.tags = []; tryState.query = ""; }
   resultSelection.begin(p.id, p.results);
-  main.innerHTML = `${button("back", "‹ All prompts", "back")}<header class="page-header"><div><h1>${esc(p.title)}</h1><div class="badges">${badges(p.categories)}</div></div><div class="actions">${button("favorite-prompt", p.favorite ? "★" : "☆", "", `aria-label="${p.favorite ? "Remove from" : "Add to"} favorites"`)}${button("edit-prompt", "Edit")}${button("prompt-menu", moreIcon, "", 'aria-label="More" title="More" aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}${button("copy-prompt", "Copy prompt", "primary")}</div></header>${warnings()}<div class="prompt-text-wrap ${promptTextExpanded === p.id ? "expanded" : ""}"><pre class="prompt-text">${promptMarkup(p.text)}</pre>${button("copy-prompt", copyIcon, "prompt-copy", 'aria-label="Copy prompt" title="Copy prompt"')}${button("toggle-prompt-text", promptTextExpanded === p.id ? "Show less" : "Show more", "prompt-more", "hidden")}</div>${p.notes ? `<p class="muted">${esc(p.notes)}</p>` : ""}${tryPanel()}<section><div class="section-header"><h2>Results <small>(${p.results.length})</small></h2><div class="actions">${p.results.length ? resultSelection.toolbar() : ""}${button("add-result-menu", "+ Add result", "", 'aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}</div></div>${p.results.length ? `<div class="grid ${p.results.length <= 3 ? "results-grid-large" : ""}">${p.results.map((r) => resultSelection.card(r, p.id)).join("")}</div>` : '<p class="muted">Drop, paste, or choose a generated image to keep it with this prompt.</p>'}</section>`;
+  main.innerHTML = `${button("back", "‹ All prompts", "back")}<header class="page-header"><div><h1>${esc(p.title)}</h1><div class="badges">${badges(p.categories)}</div></div><div class="actions">${button("favorite-prompt", p.favorite ? "★" : "☆", "", `aria-label="${p.favorite ? "Remove from" : "Add to"} favorites"`)}${button("edit-prompt", "Edit")}${button("prompt-menu", moreIcon, "", 'aria-label="More" title="More" aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}${button("copy-prompt", "Copy prompt", "primary")}</div></header>${warnings()}<div class="prompt-text-wrap ${promptTextExpanded === p.id ? "expanded" : ""}"><pre class="prompt-text">${promptMarkup(p.text)}</pre>${button("copy-prompt", copyIcon, "prompt-copy", 'aria-label="Copy prompt" title="Copy prompt"')}${button("toggle-prompt-text", promptTextExpanded === p.id ? "Show less" : "Show more", "prompt-more", "hidden")}</div>${p.notes ? `<p class="muted">${esc(p.notes)}</p>` : ""}<section><div class="section-header"><h2>Results <small>(${p.results.length})</small></h2><div class="actions">${p.results.length ? resultSelection.toolbar() : ""}${button("add-result-menu", "+ Add result", "", 'aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}</div></div>${p.results.length ? `<div class="grid ${p.results.length <= 3 ? "results-grid-large" : ""}">${p.results.map((r) => resultSelection.card(r, p.id)).join("")}</div>` : '<p class="muted">Drop, paste, or choose a generated image to keep it with this prompt.</p>'}</section>${tryPanel()}`;
   measurePromptText();
   requestAnimationFrame(measurePromptText);
 }
@@ -820,7 +823,6 @@ const actions = {
   },
   "toggle-try": () => {
     tryState.open = !tryState.open;
-    try { localStorage.setItem("gallery-try-open", String(tryState.open)); } catch {}
     render();
     if (tryState.open) $("#try-panel", main)?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   },

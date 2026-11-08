@@ -144,5 +144,6 @@ Any photo works with any prompt, so the app no longer shows or edits prompt `nee
 result picker lists photos in library order. The field stays in `meta.json` for backward
 compatibility: old values load, are preserved on save and still follow tag rename/remove, but
 nothing new is written there. `pgallery add --needs` is a deprecated alias for `--source-tags`.
-The prompt page's **Try with another photo** panel lists every photo with its own tag (AND) and
+The prompt page's **Try with another photo** panel sits below Results, starts collapsed on every
+prompt visit, and lists every photo with its own tag (AND) and
 name filter; clicking a photo sets `selectedSource`, so ⌘C copies it and Add result pre-links it.

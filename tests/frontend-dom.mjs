@@ -498,6 +498,13 @@ try {
 
   // Try with another photo: all photos, AND tag filter, search, select + Cmd-C copies the original.
   assert.equal($("#try-panel"), null, "collapsed by default");
+  const sections = [...d.querySelectorAll("#main section")];
+  assert.ok(sections.findIndex((s) => /Results/.test(s.querySelector("h2")?.textContent)) < sections.findIndex((s) => s.classList.contains("try-section")), "results come before the Try panel");
+  await act("toggle-try");
+  assert.ok($("#try-panel"));
+  await act("back");
+  await click(`.prompt-card[data-prompt-id="${first.id}"] [data-action=prompt]`);
+  assert.equal($("#try-panel"), null, "collapsed again when a prompt is opened");
   await act("toggle-try");
   const tryIds = () => [...d.querySelectorAll("#try-grid .try-card")].map((c) => c.dataset.id);
   assert.deepEqual(tryIds(), [matchingGroup.id, matchingSingle.id, otherPhoto.id], "every photo, not just matches");
