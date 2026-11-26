@@ -69,20 +69,39 @@ function renderSources(items) {
   const grid = !flat && sourceFolder === null;
   const folderCard = (id, name) => {
     const contents = library.sources.filter((s) => folderOf(s) === id);
-    return `<article class="card folder-card" data-folder-target="${esc(id)}"><button data-action="open-folder" data-id="${esc(id)}">${contents[0]?.thumbnail ? `<img src="${asset(contents[0].thumbnail)}" alt="">` : '<span class="folder-cover">▱</span>'}<div class="card-body"><h3>${esc(name)}</h3><small>${contents.length} items</small></div></button>${id ? button("folder-menu", "⋯", "folder-menu", `data-id="${esc(id)}" aria-label="Manage ${esc(name)}"`) : ""}</article>`;
+    return `<article class="card folder-card" data-folder-target="${esc(id)}"><button data-action="open-folder" data-id="${esc(id)}">${contents[0]?.thumbnail ? `<img src="${asset(contents[0].thumbnail)}" alt="">` : `<span class="folder-cover">${lineIcon(uiIcons.folder)}</span>`}<div class="card-body"><h3>${esc(name)}</h3><small>${contents.length} items</small></div></button>${id ? button("folder-menu", "⋯", "folder-menu", `data-id="${esc(id)}" aria-label="Manage ${esc(name)}"`) : ""}</article>`;
   };
-  main.innerHTML = `<header class="page-header"><div><h1>${sourceFolder !== null && !flat ? `${button("source-root", "Photos", "back", 'data-folder-target=""')} › ${esc(folderLabel(sourceFolder))}` : "Photos"}</h1><span class="toolbar-count">${grid ? library.sources.length : visibleSources.length}</span></div><div class="actions">${!grid ? `${button("select-sources", sourceMode ? "Done" : "Select")}${sourceMode ? `<small>${selectedSources.size} selected</small>${button("move-sources", "Move to…", "", selectedSources.size ? "" : "disabled")}` : ""}` : ""}${button("paste", "Paste image")}${button("pick-sources", "+ Add photos", "primary")}</div></header>${warnings()}${!grid && folders().length ? `<div class="folder-drop-targets" aria-label="Move by dragging to a folder">${folders().map((f) => button("open-folder", esc(f.name), "chip", `data-id="${esc(f.id)}" data-folder-target="${esc(f.id)}"`)).join("")}</div>` : ""}<div class="grid">${grid ? folders().map((f) => folderCard(f.id, f.name)).join("") + (library.sources.some((s) => !folderOf(s)) ? folderCard("", "Unfiled") : "") + button("new-folder", '<span class="new-folder-icon" aria-hidden="true">▱</span><span class="new-folder-label">+ New folder</span>', "card new-folder") : visibleSources.map((s) => sourceCard(s)).join("")}</div>${!grid && !visibleSources.length ? '<p class="empty">No matching items. Drop files here or choose Add photos.</p>' : ""}`;
+  main.innerHTML = `<header class="page-header"><div><h1>${sourceFolder !== null && !flat ? `${button("source-root", "Photos", "back", 'data-folder-target=""')} › ${esc(folderLabel(sourceFolder))}` : "Photos"}</h1><span class="toolbar-count">${grid ? library.sources.length : visibleSources.length}</span></div><div class="actions">${!grid ? `${button("select-sources", sourceMode ? "Done" : "Select")}${sourceMode ? `<small>${selectedSources.size} selected</small>${button("move-sources", "Move to…", "", selectedSources.size ? "" : "disabled")}` : ""}` : ""}${button("paste", "Paste image")}${button("pick-sources", "+ Add photos", "primary")}</div></header>${warnings()}${!grid && folders().length ? `<div class="folder-drop-targets" aria-label="Move by dragging to a folder">${folders().map((f) => button("open-folder", esc(f.name), "chip", `data-id="${esc(f.id)}" data-folder-target="${esc(f.id)}"`)).join("")}</div>` : ""}<div class="grid">${grid ? folders().map((f) => folderCard(f.id, f.name)).join("") + (library.sources.some((s) => !folderOf(s)) ? folderCard("", "Unfiled") : "") + button("new-folder", `<span class="new-folder-icon" aria-hidden="true">${lineIcon(uiIcons.plus)}</span><span class="new-folder-label">New folder</span>`, "card new-folder") : visibleSources.map((s) => sourceCard(s)).join("")}</div>${!grid && !visibleSources.length ? '<p class="empty">No matching items. Drop files here or choose Add photos.</p>' : ""}`;
 }
 
 const prompt = () => library?.prompts.find((p) => p.id === promptId);
 const source = (id) => library?.sources.find((s) => s.id === id);
 const badges = (tags) => tags.map((t) => `<span class="badge">${esc(t)}</span>`).join("");
 const button = (action, label, cls = "", data = "") =>
-  `<button type="button" data-action="${action}" class="${cls}" ${data}>${label}</button>`;
+  `<button type="button" data-action="${action}" class="${cls}" ${data}>${actionLabel(action, label)}</button>`;
 const lineIcon = (path) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const copyIcon = lineIcon('<rect x="5.5" y="5.5" width="8" height="9" rx="1.5"/><path d="M10.5 3V1.5h-8v9H4"/>');
 const checkIcon = lineIcon('<path d="m3 8 3 3 7-7"/>');
 const moreIcon = lineIcon('<path d="M3 8h.01M8 8h.01M13 8h.01"/>');
+const uiIcons = {
+  back: '<path d="m9 3-5 5 5 5M4 8h10"/>',
+  next: '<path d="m6 3 5 5-5 5"/>',
+  close: '<path d="m4 4 8 8M12 4l-8 8"/>',
+  plus: '<path d="M8 3v10M3 8h10"/>',
+  image: '<rect x="2" y="2" width="12" height="12" rx="2"/><path d="m2 12 4-5 3 4 2-2 3 3"/>',
+  folder: '<path d="M1.5 5V3h5l2 2h6v8h-13Z"/>',
+  star: '<path d="m8 1.5 2 4 4.5.7-3.25 3.2.75 4.6L8 11.8l-4 2.2.75-4.6L1.5 6.2 6 5.5Z"/>',
+  edit: '<path d="m10 2 4 4-8 8H2v-4ZM8 4l4 4"/>',
+  chat: '<path d="M2 2h12v9H6l-4 3ZM5 5h6M5 8h4"/>',
+};
+function actionLabel(action, label) {
+  const symbols = {'←':'back', '‹ All prompts':'back', '→':'next', '✕':'close', '★':'star', '☆':'star', '⋯':'more'};
+  if (symbols[label]) return `<span class="action-symbol${label === '★' ? ' is-favorite' : ''}">${symbols[label] === 'more' ? moreIcon : lineIcon(uiIcons[symbols[label]])}</span><span class="sr-only">${label === '‹ All prompts' ? 'All prompts' : label}</span>`;
+  if (label.includes('<')) return label;
+  const name = {'new-prompt':'plus', 'pick-sources':'plus', 'add-result-menu':'plus', 'edit-prompt':'edit', 'copy-result':'copy', 'favorite-result':'star', 'open-url':'chat'}[action];
+  if (!name) return label;
+  return `${name === 'copy' ? copyIcon : lineIcon(uiIcons[name])}<span>${label.replace(/^[+★☆] /, '')}</span>`;
+}
 let copyFeedbackTimer;
 const promptGrid = createPromptGrid({ main, asset, esc, badges, button, mediaBadge, audioPlaceholder });
 const date = (text) => new Date(text).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -154,6 +173,7 @@ let dialogControls = null;
 function showModal(title, body, submit) {
   dialogControls?.destroy();
   modal.classList.toggle("inspector-dialog", body.includes('class="item-inspector"'));
+  modal.classList.toggle("add-results-dialog", title === "Add results");
   modalSubmit = submit;
   modal.classList.toggle("tag-manager", ["Manage tags", "Manage categories"].includes(title));
   $("#modal-content").innerHTML =
@@ -255,6 +275,7 @@ function render() {
   const focused = document.activeElement;
   const focusKey = focused?.dataset.gridCard ? { action: focused.dataset.action, id: focused.dataset.id } : null;
   renderView();
+  main.classList.toggle("prompt-detail", !!promptId);
   prepareImages(); prepareGrids();
   if (focusKey) {
     const target = $$('[data-grid-card]', main).find(el => el.dataset.action === focusKey.action && el.dataset.id === focusKey.id);
@@ -271,7 +292,7 @@ function render() {
   const metadata = $(".badges", heading);
   if (metadata) {
     metadata.classList.add("detail-tags");
-    main.prepend(metadata);
+    $(".prompt-text-wrap", main)?.append(metadata);
   }
   header.remove();
 }
@@ -305,7 +326,7 @@ function renderView() {
     );
   });
   if (!isPrompts) { renderSources(items); return; }
-  main.innerHTML = `<header class="page-header"><div><h1>${favorites ? "Favorites" : filter.length ? esc(filter.join(" + ")) : "Prompts"}</h1><span class="toolbar-count">${items.length}</span></div><div class="actions">${!isPrompts ? button("paste", "Paste image") : ""}${button(isPrompts ? "new-prompt" : "pick-sources", isPrompts ? "+ New" : "+ Add photos", "primary")}</div></header>${warnings()}${items.length ? `<div class="grid"></div>` : `<section class="empty"><div class="hero-mark">${isPrompts ? "▤" : "▧"}</div><h2>${query || filter.length || favorites ? "Nothing matches yet" : isPrompts ? "Your next idea starts here" : "Bring your own inspiration"}</h2><p>${query || filter.length || favorites ? "Try a different search or clear your filters." : isPrompts ? "Save a prompt, then collect what it creates. You can also paste a block of prompt text here." : "Drop photos here, paste an image, or choose files. Originals are always copied and left untouched."}</p>${button(isPrompts ? "new-prompt" : "pick-sources", isPrompts ? "Create a prompt" : "Choose photos", "primary")}</section>`}`;
+  main.innerHTML = `<header class="page-header"><div><h1>${favorites ? "Favorites" : filter.length ? esc(filter.join(" + ")) : "Prompts"}</h1><span class="toolbar-count">${items.length}</span></div><div class="actions">${!isPrompts ? button("paste", "Paste image") : ""}${button(isPrompts ? "new-prompt" : "pick-sources", isPrompts ? "+ New" : "+ Add photos", "primary")}</div></header>${warnings()}${items.length ? `<div class="grid"></div>` : `<section class="empty"><div class="hero-mark">${lineIcon(uiIcons.image)}</div><h2>${query || filter.length || favorites ? "Nothing matches yet" : isPrompts ? "Your next idea starts here" : "Bring your own inspiration"}</h2><p>${query || filter.length || favorites ? "Try a different search or clear your filters." : isPrompts ? "Save a prompt, then collect what it creates. You can also paste a block of prompt text here." : "Drop photos here, paste an image, or choose files. Originals are always copied and left untouched."}</p>${button(isPrompts ? "new-prompt" : "pick-sources", isPrompts ? "Create a prompt" : "Choose photos", "primary")}</section>`}`;
   if (items.length) promptGrid.mount($(".grid", main), items, library.root, library.prompts.map(p => p.id));
   promptGrid.afterRender();
 }
@@ -362,7 +383,10 @@ function renderPrompt() {
   const p = prompt();
   if (p.id !== tryPromptId) { tryPromptId = p.id; tryState.open = false; tryState.tags = []; tryState.query = ""; }
   resultSelection.begin(p.id, p.results);
-  main.innerHTML = `${button("back", "‹ All prompts", "back")}<header class="page-header"><div><h1>${esc(p.title)}</h1><div class="badges">${badges(p.categories)}</div></div><div class="actions">${button("favorite-prompt", p.favorite ? "★" : "☆", "", `aria-label="${p.favorite ? "Remove from" : "Add to"} favorites"`)}${button("edit-prompt", "Edit")}${button("prompt-menu", moreIcon, "", 'aria-label="More" title="More" aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}${button("copy-prompt", "Copy prompt", "primary")}</div></header>${warnings()}<div class="prompt-text-wrap ${promptTextExpanded === p.id ? "expanded" : ""}"><pre class="prompt-text">${promptMarkup(p.text)}</pre>${button("copy-prompt", copyIcon, "prompt-copy", 'aria-label="Copy prompt" title="Copy prompt"')}${button("toggle-prompt-text", promptTextExpanded === p.id ? "Show less" : "Show more", "prompt-more", "hidden")}</div>${p.notes ? `<p class="muted">${esc(p.notes)}</p>` : ""}<section><div class="section-header"><h2>Results <small>(${p.results.length})</small></h2><div class="actions">${p.results.length ? resultSelection.toolbar() : ""}${button("add-result-menu", "+ Add result", "", 'aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}</div></div>${p.results.length ? `<div class="grid ${p.results.length <= 3 ? "results-grid-large" : ""}">${p.results.map((r) => resultSelection.card(r, p.id)).join("")}</div>` : '<p class="muted">Drop, paste, or choose a generated image to keep it with this prompt.</p>'}</section>${tryPanel()}`;
+  main.innerHTML = `${button("back", "‹ All prompts", "back")}<header class="page-header"><div><h1>${esc(p.title)}</h1><div class="badges">${badges(p.categories)}</div></div><div class="actions">${button("favorite-prompt", p.favorite ? "★" : "☆", "", `aria-label="${p.favorite ? "Remove from" : "Add to"} favorites"`)}${button("edit-prompt", "Edit")}${button("prompt-menu", moreIcon, "", 'aria-label="More" title="More" aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}</div></header>${warnings()}<div class="prompt-text-wrap ${promptTextExpanded === p.id ? "expanded" : ""}"><pre class="prompt-text">${promptMarkup(p.text)}</pre>${button("copy-prompt", copyIcon, "prompt-copy", 'aria-label="Copy prompt" title="Copy prompt"')}${button("toggle-prompt-text", promptTextExpanded === p.id ? "Show less" : "Show more", "prompt-more", "hidden")}</div>${p.notes ? `<p class="muted">${esc(p.notes)}</p>` : ""}<section><div class="section-header"><h2>Results <small>(${p.results.length})</small></h2><div class="actions">${p.results.length ? resultSelection.toolbar() : ""}${button("add-result-menu", "+ Add result", "primary", 'aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}</div></div>${p.results.length ? `<div class="grid ${p.results.length <= 3 ? "results-grid-large" : ""}">${p.results.map((r) => resultSelection.card(r, p.id)).join("")}</div>` : '<p class="muted">Drop, paste, or choose a generated image to keep it with this prompt.</p>'}</section>${tryPanel()}`;
+  // Results lead; text, categories and the optional photo picker follow them.
+  const results = $("section", main), text = $(".prompt-text-wrap", main);
+  if (results && text) main.insertBefore(results, text);
   measurePromptText();
   requestAnimationFrame(measurePromptText);
 }
@@ -531,7 +555,7 @@ async function addResults(data, pid = promptId) {
   const chatUrl = await chatFromClipboard();
   showModal(
     "Add results",
-    `<p class="muted">${(data.paths?.length ?? 1) === 1 ? "1 image" : `${data.paths.length} images`} ready to add to <strong>${esc(targetPrompt.title)}</strong>.</p>${photoPicker(targetPrompt, selectedSource ? [selectedSource] : [])}<div class="tag-editor">${field("Chat URL", "chatUrl", chatUrl, { hint: "Optional. Open this conversation later in your default browser." })}</div><div class="tag-editor">${field("Note", "note", "", { area: true })}</div>${footer("Add results")}`,
+    `<p class="incoming-results">${lineIcon(uiIcons.folder)}<span>${(data.paths?.length ?? 1) === 1 ? "1 image" : `${data.paths.length} images`} ready to add to <strong>${esc(targetPrompt.title)}</strong>.</span></p>${photoPicker(targetPrompt, selectedSource ? [selectedSource] : [])}<div class="tag-editor">${field("Chat URL", "chatUrl", chatUrl, { hint: "Optional. Open this conversation later in your default browser." })}</div><div class="tag-editor">${field("Note", "note", "", { area: true })}</div>${footer("Add results")}`,
     async (form) => {
       const values = new FormData(form);
       try {
@@ -579,7 +603,7 @@ function renderLightbox() {
     return;
   }
   $("#lightbox-content").innerHTML =
-    `<div class="dialog-header"><div class="actions">${button("prev-result", "←", "", `aria-label="Previous result" ${lightIndex === 0 ? "disabled" : ""}`)}<small>${lightIndex + 1} / ${lightItems.length}</small>${button("next-result", "→", "", `aria-label="Next result" ${lightIndex === lightItems.length - 1 ? "disabled" : ""}`)}</div>${button("close-lightbox", "✕", "icon", 'aria-label="Close result"')}</div>${mediaPreview(r, asset, esc, resultName(r, date), "lightbox-image")}<div class="lightbox-footer"><div class="actions"><small>${esc(resultName(r, date))} · ${esc(r.model)}</small><div class="actions">${button("favorite-result", r.favorite ? "★ Favorite" : "☆ Favorite")}${button("copy-result", r.kind === "audio" ? "Copy audio" : r.kind === "video" ? "Copy video" : "Copy image")}${button("edit-result", "Edit")}${r.chatUrl ? button("open-url", "Open chat ↗", "primary", `data-url="${esc(r.chatUrl)}"`) : ""}${button("delete-result", "Move to Trash", "danger")}</div></div>${r.note ? `<p>${esc(r.note)}</p>` : ""}<div class="image-sources">${r.sourcePhotos.length ? "<small>Photos:</small>" : ""}${r.sourcePhotos
+    `<div class="dialog-header viewer-header"><div class="actions">${button("close-lightbox", lineIcon(uiIcons.back), "icon", 'aria-label="Close result" title="Close result"')}<span class="viewer-title">${esc(library.prompts.find(p => p.id === lightPrompt)?.title || resultName(r, date))}</span></div><small>${lightIndex + 1} of ${lightItems.length}</small></div><div class="viewer-stage">${mediaPreview(r, asset, esc, resultName(r, date), "lightbox-image")}</div><div class="lightbox-footer"><div class="viewer-controls">${button("prev-result", "←", "icon", `aria-label="Previous result" ${lightIndex === 0 ? "disabled" : ""}`)}${button("next-result", "→", "icon", `aria-label="Next result" ${lightIndex === lightItems.length - 1 ? "disabled" : ""}`)}${button("favorite-result", lineIcon(uiIcons.star), `icon ${r.favorite ? "is-favorite" : ""}`, `aria-label="Favorite result" aria-pressed="${r.favorite}" title="Favorite"`)}<div class="image-sources">${r.sourcePhotos
       .map((id) => {
         const s = source(id);
         return s
@@ -591,7 +615,7 @@ function renderLightbox() {
             )
           : pendingTrash?.kind === "source" && pendingTrash.id === id ? "" : '<span class="missing">Source photo missing</span>';
       })
-      .join("")}</div></div>`;
+      .join("")}</div>${button("copy-result", r.kind === "audio" ? "Copy audio" : r.kind === "video" ? "Copy video" : "Copy image")}${r.chatUrl ? button("open-url", "Chat", "", `data-url="${esc(r.chatUrl)}" title="Open chat"`) : ""}<details class="viewer-menu"><summary aria-label="More result actions" title="More">${moreIcon}</summary><div>${button("edit-result", "Edit")}${button("delete-result", "Move to Trash", "danger")}${r.model ? `<small>${esc(r.model)}</small>` : ""}${r.note ? `<p>${esc(r.note)}</p>` : ""}</div></details></div><small class="viewer-name">${esc(resultName(r, date))}</small></div>`;
   if (lightbox.open && focusedAction) {
     const target = $$('button:not(:disabled)', lightbox).find(b => b.dataset.action === focusedAction);
     (target || $('[data-action="close-lightbox"]', lightbox))?.focus();

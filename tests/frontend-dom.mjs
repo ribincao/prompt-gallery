@@ -203,7 +203,9 @@ try {
   assert.equal(w.testState.copied, text);
   const copyButton = $(".prompt-text-wrap [data-action=copy-prompt]");
   assert.equal(copyButton.title, "Copy prompt");
-  assert.ok($("#toolbar [data-action=copy-prompt].primary"));
+  assert.ok($(".prompt-text-wrap [data-action=copy-prompt]"));
+  assert.ok($("[data-action=add-result-menu].primary"));
+  assert.ok([...$("#main").children].indexOf($("#main > section")) < [...$("#main").children].indexOf($(".prompt-text-wrap")), "Results precede prompt text");
   w.testState.copied = null;
   copyButton.click(); await tick();
   assert.equal(w.testState.copied, text);
@@ -260,6 +262,13 @@ try {
   assert.ok($(".results-grid-large .result-card"));
   await act("result");
   assert.match($(".linked-source").textContent, /Kujira <bucket>/);
+  assert.ok($(".viewer-stage .lightbox-image"));
+  assert.ok($(".viewer-controls [data-action=prev-result]"));
+  const viewerMenu = $(".viewer-menu");
+  assert.equal(viewerMenu.open, false);
+  viewerMenu.querySelector("summary").click();
+  assert.equal(viewerMenu.open, true);
+  assert.ok(viewerMenu.querySelector("[data-action=delete-result]"));
   await act("edit-result");
   const dateFallback = $("[name=name]").value;
   await save();
@@ -305,7 +314,7 @@ try {
   await save();
   await act("result");
   d.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-  assert.match($("#lightbox-content").textContent, /2 \/ 2/);
+  assert.match($("#lightbox-content").textContent, /2 of 2/);
   await act("close-lightbox");
   await act("favorite-prompt");
   await act("back");
@@ -843,7 +852,7 @@ try {
   assert.equal(gridCard(navigationPrompt.id).querySelector("h3").textContent, "Updated fixture");
   assert.equal(gridCard("navigation-0"), unchangedCard);
   await click("#nav-sources");
-  assert.ok($(".new-folder-icon")); assert.equal($(".new-folder-label").textContent, "+ New folder");
+  assert.ok($(".new-folder-icon svg")); assert.equal($(".new-folder-label").textContent, "New folder");
   // Inspector controls use the real app save path, without touching a library on disk.
   await click('[data-action="open-folder"][data-id=""]');
   await act('source');
@@ -1004,7 +1013,7 @@ try {
   await act('undo-trash'); assert.ok($('#main [data-action=prompt][data-id=prompt-0]'));
   // Removing a lightbox result advances, and undo restores its list.
   await click('[data-action=prompt][data-id=prompt-0]'); await click('#main .result-card');
-  await act('delete-result'); assert.ok($('#lightbox').open); assert.equal($('[data-action=undo-trash]').closest('dialog'),$('#lightbox'),'Undo remains in modal focus scope'); assert.match($('#lightbox .dialog-header').textContent,/1 \/ 1/);
+  await act('delete-result'); assert.ok($('#lightbox').open); assert.equal($('[data-action=undo-trash]').closest('dialog'),$('#lightbox'),'Undo remains in modal focus scope'); assert.match($('#lightbox .dialog-header').textContent,/1 of 1/);
   await act('undo-trash'); assert.match($('#lightbox .dialog-header').textContent,/2/);
   await act('delete-result'); await act('delete-result'); assert.equal($('#lightbox').open,false);
   await act('undo-trash');

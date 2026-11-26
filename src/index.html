@@ -30,7 +30,7 @@
     </aside>
     <div id="content">
     <header id="toolbar" data-tauri-drag-region><div id="toolbar-heading" data-tauri-drag-region></div>      <label class="search"
-        ><span>⌕</span
+        ><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 4 4"/></svg
         ><input id="search" type="search" placeholder="Search your library" aria-label="Search library" /><kbd
           >⌘F</kbd
         ></label
@@ -38,23 +38,19 @@
 <div id="toolbar-actions" class="actions"></div></header>
     <main id="main" tabindex="-1">
       <div class="welcome">
-        <div class="hero-mark">▧</div>
-        <p class="eyebrow">YOUR CREATIVE REFERENCE LIBRARY</p>
-        <h1>Good prompts deserve<br />a place to stay.</h1>
-        <p>Keep your prompts, photos, and results together.<br />Plain files on your Mac. Nothing uploaded.</p>
-        <button id="choose-library" class="primary">Choose a library folder</button
-        ><small
-          >Suggested: ~/Pictures/Prompt Library<br />Choose a folder outside the app, so your collection stays
-          yours.</small
-        >
+        <div class="hero-mark" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="13" y="7" width="28" height="28" rx="3"/><path d="M7 14v27h27M18 28l6-8 5 6 4-4 5 6"/></svg></div>
+        <h1>Welcome to Prompt Gallery</h1>
+        <p>Your prompts, photos and results, kept together on your Mac.</p>
+        <button id="choose-library" class="primary">Choose a library folder</button>
+        <small>All files remain private on your Mac. No cloud sync, no tracking.</small>
       </div>
     </main>
     </div>
     <dialog id="modal" aria-label="Edit library item" tabindex="-1"><div id="modal-content"></div></dialog>
     <dialog id="lightbox" aria-label="Result preview"><div id="lightbox-content"></div></dialog>
     <dialog id="palette" aria-labelledby="palette-title">
-      <h2 id="palette-title">Jump to…</h2>
-      <input id="palette-search" type="search" role="combobox" aria-label="Search library" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-results" autocomplete="off">
+      <h2 id="palette-title" class="sr-only">Jump to…</h2>
+      <input id="palette-search" type="search" placeholder="Jump to prompts, photos, tags…" role="combobox" aria-label="Search library" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-results" autocomplete="off">
       <div id="palette-results" role="listbox" aria-label="Library matches"></div>
     </dialog>
     <div id="context-menu" role="menu" hidden></div>

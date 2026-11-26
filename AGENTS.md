@@ -147,3 +147,10 @@ nothing new is written there. `pgallery add --needs` is a deprecated alias for `
 The prompt page's **Try with another photo** panel sits below Results, starts collapsed on every
 prompt visit, and lists every photo with its own tag (AND) and
 name filter; clicking a photo sets `selectedSource`, so ⌘C copies it and Add result pre-links it.
+
+## Design
+
+The UI follows the approved Stitch **Lumina Studio — Quiet** design system. Semantic tokens
+live at the top of `src/styles.css`, including the matching light palette. Use system fonts
+and local inline SVG icons only: no web fonts, CDNs, or remote UI resources. Preserve all
+existing actions, keyboard shortcuts and library behavior when adjusting presentation.

@@ -33,7 +33,7 @@ try {
   await page.getByRole("button", { name: "Choose a library folder" }).click();
   await page.getByRole("heading", { name: "Your next idea starts here" }).waitFor();
   await page.locator("#nav-sources").click();
-  await page.getByRole("button", { name: "+ Add photos" }).click();
+  await page.getByRole("button", { name: "Add photos" }).click();
   await page.getByRole("heading", { name: "Tag your photo", exact: true }).waitFor();
   await page.locator(".token-input").first().fill("single");
   await page.locator(".token-input").first().press("Enter");
@@ -67,7 +67,7 @@ try {
   assert.equal(await page.evaluate(() => testState.copied), text);
   await page.locator(".source-card").click();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByRole("button", { name: "+ Add result" }).click();
+  await page.getByRole("button", { name: "Add result", exact: true }).click();
   assert.equal(await page.getByLabel("Chat URL", { exact: true }).inputValue(), "https://chatgpt.com/c/test");
   assert.equal(await page.getByLabel("Kujira in a bucket", { exact: true }).isChecked(), true);
   await page.getByRole("button", { name: "Add results", exact: true }).click();
@@ -78,7 +78,7 @@ try {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.locator("#modal").waitFor({state: "hidden"});
   assert.match(await page.locator("#lightbox-content").innerText(), /Watercolor Kujira/);
-  await page.getByRole("button", { name: "Open chat ↗" }).click();
+  await page.getByRole("button", { name: "Chat", exact: true }).click();
   await page.keyboard.press("Escape");
   await page.evaluate(() => testState.listeners["tauri://drag-drop"]({ payload: { paths: ["/tmp/second.jpg"] } }));
   await page.getByRole("button", { name: "Add results", exact: true }).click();

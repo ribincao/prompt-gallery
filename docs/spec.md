@@ -272,7 +272,7 @@ source URL share a row; notes use two rows. Source previews and result-photo pic
 shorter. Source and result edit forms begin with a Name field prefilled with the display
 name without a matching extension. A source with a custom name shows its original filename stem underneath. Saving an
 untouched fallback does not store it as a custom name. At small window sizes only the body scrolls, leaving actions visible; the tag
-manager scrolls its list. Light and dark mode retain the system-blue Photos-neutral style.
+manager scrolls its list. Light and dark mode follow the Stitch Lumina Studio palette with iris accents.
 The layout target is a new prompt with about 15 tags fitting at 1200×800; the browser smoke
 test checks that target and header visibility at 800×560.
 
@@ -359,8 +359,8 @@ The Overlay title bar hides the native title. Traffic lights occupy the reserved
 sidebar top; toolbar and sidebar chrome expose Tauri drag regions with only start-dragging
 permission. Photos replaces the source-section label; internal `sources` IDs remain unchanged.
 Search and primary/secondary actions share one toolbar. Only the main pane scrolls at page
-level; long prompt text and modal lists can scroll internally. Cards use square covers and
-two compact caption lines. Tags use stable name-hashed palette dots and usage counts
+level; long prompt text and modal lists can scroll internally. Prompt cards use large landscape covers and two compact caption lines; Photos use
+uncaptioned covers with names available on hover and keyboard focus. Tags use stable name-hashed palette dots and usage counts
 (photos in Photos; prompts in Prompts and Favorites). The six most-used
 tags appear first; expansion is stored with guarded localStorage access.
 
