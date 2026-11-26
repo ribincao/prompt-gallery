@@ -180,7 +180,7 @@ Search matches title, prompt text, tags and notes. The data model is unchanged.
 folder. Pasting a long block of text into the empty grid also opens this form with the
 text filled in.
 
-**Photos view**: a one-level virtual folder grid with newest-item covers, counts, Unfiled (when nonempty), and New folder. Folder items have a root breadcrumb. Search/tag filters show a flat cross-folder list with folder labels. Add via paste, drop or
+**Photos view**: a horizontal row of virtual folder cards with newest-item covers, counts, Unfiled (when nonempty), and New folder, above a four-column photo grid. The root shows all photos; opening a folder filters the grid and shows a root breadcrumb. Search/tag filters show a flat cross-folder list with folder labels. Add via paste, drop or
 picker; imports inside a folder inherit it. Select/Cmd/Shift selection supports Move to…; folder menus support Rename and Delete. Deletion moves memberships to Unfiled and keeps media. Newly added photos open a tag picker straight away. Click a photo to edit its name, tags
 and note, see which results used it, reveal it in Finder, or delete it.
 
@@ -264,12 +264,11 @@ writers are not globally serialized by this lock; do not run concurrent record e
 while managing tags. After the one-time migration, loading never reconstructs either vocabulary from records. `set_tags`
 remains additive, and CLI adds only explicitly supplied tags to it.
 
-Form dialogs keep Cancel and the primary submit action in a fixed header. Errors are
+Most form dialogs keep Cancel and the primary submit action in a fixed header. Add results uses a fixed bottom-right Cancel / Add footer outside its scrolling form, with a close icon in the header. Errors are
 visible below the title, outside the form's scroll area. Enter in single-line inputs and
 Cmd+Enter submit; Esc cancels. The prompt textarea starts at four rows and grows to about
 12, then scrolls internally. Categories and
-source URL share a row; notes use two rows. Source previews and result-photo pickers are
-shorter. Source and result edit forms begin with a Name field prefilled with the display
+source URL share a row; notes use two rows. Photo inspectors use a large preview above their folder, tags, note and linked results. Result-photo pickers use four columns. Source and result edit forms begin with a Name field prefilled with the display
 name without a matching extension. A source with a custom name shows its original filename stem underneath. Saving an
 untouched fallback does not store it as a custom name. At small window sizes only the body scrolls, leaving actions visible; the tag
 manager scrolls its list. Light and dark mode follow the Stitch Lumina Studio palette with iris accents.
@@ -360,7 +359,7 @@ sidebar top; toolbar and sidebar chrome expose Tauri drag regions with only star
 permission. Photos replaces the source-section label; internal `sources` IDs remain unchanged.
 Search and primary/secondary actions share one toolbar. Only the main pane scrolls at page
 level; long prompt text and modal lists can scroll internally. Prompt cards use large landscape covers and two compact caption lines; Photos use
-uncaptioned covers with names available on hover and keyboard focus. Tags use stable name-hashed palette dots and usage counts
+uncaptioned covers with names available on hover and keyboard focus. Sidebar tags and categories use line icons and muted usage counts
 (photos in Photos; prompts in Prompts and Favorites). The six most-used
 tags appear first; expansion is stored with guarded localStorage access.
 
@@ -410,3 +409,33 @@ prompts per category, photos per tag. Each view retains its filter. Expansion ke
 The shared manager adapts its heading, counts and confirmations. Prompt Categories tokens
 suggest only categories; photo Tags suggest only photo tags. Prompt detail shows category
 badges only. Search matches prompt categories and photo tags.
+
+## Stitch screen structure (round 2)
+
+The Prompts toolbar places search on the left and New Prompt / More on the right.
+The content area owns the large page title, active-category line and real item count.
+Prompt cards use three wide columns at desktop width, 16:11 covers, subtle stacked
+results, a result count and two caption lines. Hover or focus reveals quick copy, favorite and add-result actions. Photos has a folder title in its
+toolbar, horizontal folder cards and an uncaptioned four-column grid.
+
+Prompt detail has its own back/title/star/Edit/More header below the persistent search row. Cmd+F focuses search. Two-column results precede the prompt
+text/category card and collapsed Try with another photo row. Selection and Add result actions are available in the detail header.
+
+Add results orders incoming media, Photos used (selection count, search, chips,
+four-column grid), Chat URL and Notes above its footer. File imports can append
+more paths through the existing picker or native drop before saving. Paths are
+deduplicated and cancelling does not import. External files show a filename tile
+until imported because the asset handler is library-scoped; pasted image bytes
+and existing library thumbnails can show previews. Pasted images are saved alone
+before appending files, preserving the existing bytes-or-paths import contract.
+
+The result viewer fills the window, hides the sidebar and places controls in a
+floating bottom dock. Photo/result inspectors retain their modal save/cancel
+lifecycle but fill the content pane: top media actions, inline name, large preview,
+metadata controls, then linked results. Tags and Categories appear as independent
+sections in a content-width manager with search. Each row and Add button targets
+only its own vocabulary, including confirmation and filter updates.
+
+The command palette uses a dedicated search header and grouped results. The first
+launch centers the welcome icon, explanation, folder chooser and privacy line.
+All screens use system fonts, local inline icons and the existing light/dark tokens.

@@ -8,7 +8,8 @@
   </head>
   <body>
     <aside id="sidebar">
-      <div class="sidebar-chrome" data-tauri-drag-region></div>
+      <div class="sidebar-chrome" data-tauri-drag-region><span data-tauri-drag-region>Library</span></div>
+      <div class="library-label">Library</div>
       <nav aria-label="Library views">
         <button id="nav-prompts" class="nav active">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="1.5" width="10" height="13" rx="1.5"/><path d="M5.5 5h5M5.5 8h5M5.5 11h3"/></svg> <span>Prompts</span><span id="prompt-count" class="count">0</span></button
@@ -22,14 +23,14 @@
       <div id="tags" class="tag-list"></div>
       <div class="sidebar-bottom">
         <details id="library-menu">
-          <summary>Library <span>⌄</span></summary>
+          <summary><span id="library-path"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 4h5l2 2h7v7H1Z"/></svg><span>Library</span></span><span>⌄</span></summary>
           <button id="switch-library">Open other library…</button><button id="reload">Reload from disk</button>
         </details>
-        <p id="library-path"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 5V3.5h5l1.5 2h6.5v7h-13Z"/></svg><span>Local files. Your library.</span></p>
+
       </div>
     </aside>
     <div id="content">
-    <header id="toolbar" data-tauri-drag-region><div id="toolbar-heading" data-tauri-drag-region></div>      <label class="search"
+    <header id="toolbar" data-tauri-drag-region><div id="toolbar-heading" data-tauri-drag-region><span>Prompt Gallery</span></div>      <label class="search"
         ><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 4 4"/></svg
         ><input id="search" type="search" placeholder="Search your library" aria-label="Search library" /><kbd
           >⌘F</kbd
@@ -41,8 +42,8 @@
         <div class="hero-mark" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="13" y="7" width="28" height="28" rx="3"/><path d="M7 14v27h27M18 28l6-8 5 6 4-4 5 6"/></svg></div>
         <h1>Welcome to Prompt Gallery</h1>
         <p>Your prompts, photos and results, kept together on your Mac.</p>
-        <button id="choose-library" class="primary">Choose a library folder</button>
-        <small>All files remain private on your Mac. No cloud sync, no tracking.</small>
+        <button id="choose-library" class="primary"><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 5V3h5l2 2h7l-2 8H1Zm0 2h13"/></svg><span>Choose a library folder</span></button>
+        <small><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5 7V4a3 3 0 0 1 6 0v3M8 10v2"/></svg> All files remain private on your Mac. No cloud sync, no tracking.</small>
       </div>
     </main>
     </div>
@@ -50,7 +51,7 @@
     <dialog id="lightbox" aria-label="Result preview"><div id="lightbox-content"></div></dialog>
     <dialog id="palette" aria-labelledby="palette-title">
       <h2 id="palette-title" class="sr-only">Jump to…</h2>
-      <input id="palette-search" type="search" placeholder="Jump to prompts, photos, tags…" role="combobox" aria-label="Search library" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-results" autocomplete="off">
+      <div class="palette-search-header"><svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 4 4"/></svg><input id="palette-search" type="search" placeholder="Jump to prompts, photos, tags…" role="combobox" aria-label="Search library" aria-autocomplete="list" aria-expanded="true" aria-controls="palette-results" autocomplete="off"></div>
       <div id="palette-results" role="listbox" aria-label="Library matches"></div>
     </dialog>
     <div id="context-menu" role="menu" hidden></div>

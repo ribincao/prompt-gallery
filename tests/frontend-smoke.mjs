@@ -41,11 +41,11 @@ try {
   if (await page.locator(".folder-card").count()) await page.locator(".folder-card > button").first().click();
   await page.locator(".source-card").click();
   await page.getByLabel("Name", { exact: true }).fill("Kujira in a bucket");
-  const formFits = () => {
-    const form = document.querySelector("#dialog-form");
-    return form.scrollHeight <= form.clientHeight + 1;
+  const actionsVisible = () => {
+    const rect = document.querySelector(".dialog-header .form-actions").getBoundingClientRect();
+    return rect.top >= 0 && rect.bottom <= innerHeight;
   };
-  assert.ok(await page.evaluate(formFits), "source edit should fit without scrolling");
+  assert.ok(await page.evaluate(actionsVisible), "source actions stay visible while the page scrolls");
   await page.getByRole("button", { name: "Copy image", exact: true }).click();
   assert.equal(
     (await page.evaluate(() => testState.calls.filter((c) => c.cmd === "copy_image_to_clipboard"))).length,
@@ -54,7 +54,7 @@ try {
   await page.getByLabel("Note", { exact: true }).fill("A reference photo");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.locator("#nav-prompts").click();
-  await page.getByRole("button", { name: "+ New" }).click();
+  await page.getByRole("button", { name: "New Prompt" }).click();
   await page.getByLabel("Title", { exact: true }).fill("Portrait <test>");
   const text = "  Turn the photo into a gentle illustrated portrait.\nKeep the person recognizable.\n";
   await page.getByLabel("Prompt text", { exact: true }).fill(text);
@@ -62,32 +62,34 @@ try {
   await page.locator(".token-input").first().press("Enter");
   await page.getByRole("button", { name: "Create prompt", exact: true }).click();
   await page.getByRole("heading", { name: "Portrait <test>", exact: true }).waitFor();
-  assert.equal(await page.locator(".source-mini").count(), 1);
+  assert.equal(await page.locator("#toggle-try").getAttribute("aria-expanded"), "false");
   await page.getByRole("button", { name: "Copy prompt", exact: true }).click();
   assert.equal(await page.evaluate(() => testState.copied), text);
-  await page.locator(".source-card").click();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByRole("button", { name: "Add result", exact: true }).click();
-  assert.equal(await page.getByLabel("Chat URL", { exact: true }).inputValue(), "https://chatgpt.com/c/test");
+  await page.locator("#toggle-try").click();
+  await page.locator(".try-card").click();
+  await page.locator("[data-action=add-result-menu]").click();
+  await page.locator("[data-action=pick-results]").click();
+  assert.equal(await page.getByRole("textbox", { name: /^Chat URL\b/ }).inputValue(), "https://chatgpt.com/c/test");
   assert.equal(await page.getByLabel("Kujira in a bucket", { exact: true }).isChecked(), true);
-  await page.getByRole("button", { name: "Add results", exact: true }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.locator("[data-action=result]").click();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.locator(".viewer-menu summary").click();
+  await page.locator("[data-action=edit-result]").click();
   await page.getByLabel("Name", { exact: true }).fill("Watercolor Kujira");
-  assert.ok(await page.evaluate(formFits), "result edit should fit without scrolling");
+  assert.ok(await page.evaluate(actionsVisible), "result actions stay visible while the page scrolls");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.locator("#modal").waitFor({state: "hidden"});
-  assert.match(await page.locator("#lightbox-content").innerText(), /Watercolor Kujira/);
+  assert.equal(await page.locator(".lightbox-image").getAttribute("alt"), "Watercolor Kujira");
   await page.getByRole("button", { name: "Chat", exact: true }).click();
   await page.keyboard.press("Escape");
   await page.evaluate(() => testState.listeners["tauri://drag-drop"]({ payload: { paths: ["/tmp/second.jpg"] } }));
-  await page.getByRole("button", { name: "Add results", exact: true }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.locator("[data-action=result]").first().click();
   await page.keyboard.press("ArrowRight");
-  assert.match(await page.locator("#lightbox-content").innerText(), /2 \/ 2/);
+  assert.match(await page.locator("#lightbox-content").innerText(), /2 of 2/);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Add to favorites", exact: true }).click();
-  await page.getByRole("button", { name: "‹ All prompts" }).click();
+  await page.locator("[data-action=back]").click();
   await page.locator("#favorites").click();
   assert.equal(await page.locator("[data-action=prompt]").count(), 1);
   await page.locator("#search").fill("no-match");
@@ -96,9 +98,9 @@ try {
   await page.locator("#nav-sources").click();
   if (await page.locator(".folder-card").count()) await page.locator(".folder-card > button").first().click();
   await page.locator(".source-card").click({ button: "right" });
-  await page.locator("#context-menu").getByRole("button", { name: "Edit tags" }).click();
+  await page.locator("#context-menu").getByRole("menuitem", { name: "Edit tags" }).click();
   await page.getByRole("button", { name: "Move to Trash", exact: true }).click();
-  await page.getByRole("button", { name: "Move to Trash", exact: true }).click();
+  await page.waitForFunction(() => testState.calls.some(c => c.cmd === "trash_item"), {timeout: 10000});
   await page.locator("#nav-prompts").click();
   await page.locator("[data-action=prompt]").click();
   await page.locator("[data-action=result]").first().click();
@@ -121,9 +123,11 @@ try {
   assert.equal(await page.evaluate(() => document.body.scrollWidth > innerWidth), false);
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.evaluate(() => { testState.lib.tags = Array.from({length: 15}, (_, i) => `tag-${i + 1}`); });
+  await page.locator("#library-menu summary").click();
   await page.locator("#reload").click();
+  await page.locator("#library-menu summary").click();
   await page.locator("#nav-prompts").click();
-  await page.getByRole("button", {name: "+ New", exact: true}).click();
+  await page.getByRole("button", {name: "New Prompt", exact: true}).click();
   const geometry = () => {
     const modal = document.querySelector("#modal"), form = document.querySelector("#dialog-form");
     const header = document.querySelector(".dialog-heading");
@@ -147,19 +151,19 @@ try {
   await page.keyboard.press("Escape");
   await page.locator("#manage-tags").click();
   await page.locator("#tag-list").waitFor();
-  assert.ok(await page.locator("#tag-list").evaluate(e => e.scrollHeight > e.clientHeight));
+  assert.ok(await page.locator("#dialog-form").evaluate(e => e.scrollHeight > e.clientHeight));
   assert.equal((await page.evaluate(geometry)).modalScroll, false);
-  assert.equal((await page.evaluate(geometry)).bodyScroll, false);
+  assert.equal((await page.evaluate(geometry)).bodyScroll, true);
   await page.screenshot({path: "/tmp/prompt-gallery-tags-small.png"});
   await page.keyboard.press("Escape");
   await page.setViewportSize({width: 1200, height: 800});
   await page.emulateMedia({colorScheme: "light"});
-  await page.getByRole("button", {name: "+ New", exact: true}).click();
+  await page.getByRole("button", {name: "New Prompt", exact: true}).click();
   await page.locator('[name=title]').fill("Enter saves");
   await page.locator('[name=title]').press("Enter");
   await page.locator("#modal").waitFor({state: "hidden"});
-  assert.equal(await page.locator("#toolbar h1").innerText(), "Enter saves");
-  console.log("PASS: 15-tag prompt fits 1200x800; long text scrolls internally; header stays visible at 800x560; tag list scrolls alone; Enter submits; Escape closes");
+  assert.equal(await page.locator("#main .detail-header h1").innerText(), "Enter saves");
+  console.log("PASS: 15-tag prompt fits 1200x800; long text scrolls internally; header stays visible at 800x560; manager content scrolls below its header; Enter submits; Escape closes");
   assert.deepEqual(errors, []);
   console.log(
     "PASS: first run, import/tag/edit source, create/copy prompt, matching photos, result form defaults, drop, lightbox navigation, open chat, favorites/search, context menu, Trash, missing sources, image paste, light/dark and minimum size.",

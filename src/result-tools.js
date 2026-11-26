@@ -30,10 +30,10 @@ export function sourcePhotoPicker({ sources, folders = [], chosen = [], asset, e
   const tags = [...usage.keys()].sort((a, b) => usage.get(b) - usage.get(a) || a.localeCompare(b));
   const chip = (tag, label, active) =>
     `<button type="button" class="chip ${active ? "active" : ""}" data-picker-tag="${esc(tag)}" aria-pressed="${active}">${label}</button>`;
-  const filters = sources.length > 1
+  const filters = sources.length > 0
     ? `<div class="picker-filters"><input type="search" class="picker-search" placeholder="Search photos" autocomplete="off" aria-label="Search photos">${tags.length ? `<div class="chips">${chip("", "All", true)}${tags.map((t) => chip(t, `${esc(t)} <small>${usage.get(t)}</small>`, false)).join("")}</div>` : ""}</div>`
     : "";
-  return `<fieldset class="source-picker"><legend>Photos used</legend><p class="muted">Click photos to toggle. <span class="picker-count">${chosen.length ? `${chosen.length} selected` : ""}</span></p>${filters}<div class="source-picker-grid">${options}</div><p class="muted picker-empty" hidden>No photos match these filters.</p>${!sources.length ? "<small>No photos in this library.</small>" : ""}${missing}</fieldset>`;
+  return `<fieldset class="source-picker"><legend>Photos used</legend><div class="picker-heading"><span aria-hidden="true">Photos used</span><span class="picker-count">${chosen.length} selected</span></div>${filters}<div class="source-picker-grid">${options}</div><p class="muted picker-empty" hidden>No photos match these filters.</p>${!sources.length ? "<small>No photos in this library.</small>" : ""}${missing}</fieldset>`;
 }
 
 // Filtering only hides options, so photos chosen earlier stay checked and are still saved.
@@ -53,7 +53,7 @@ function applyPickerFilter(picker) {
 function updatePickerCount(picker) {
   const n = picker.querySelectorAll('input[name="sources"]:checked').length;
   const count = picker.querySelector(".picker-count");
-  if (count) count.textContent = n ? `${n} selected` : "";
+  if (count) count.textContent = `${n} selected`;
 }
 if (typeof document !== "undefined") {
   document.addEventListener("click", (e) => {

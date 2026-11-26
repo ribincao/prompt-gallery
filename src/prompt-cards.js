@@ -12,7 +12,7 @@ export function promptCardMeta(prompt, now = new Date()) {
 }
 
 // Prompt-grid presentation and transient targeting state; no library data is changed here.
-export function createPromptGrid({ main, asset, esc, badges, button, mediaBadge, audioPlaceholder }) {
+export function createPromptGrid({ main, asset, esc, button, copyIcon, mediaBadge, audioPlaceholder }) {
   let selected = null;
   let hovered = null;
   let dropCard = null;
@@ -62,7 +62,11 @@ export function createPromptGrid({ main, asset, esc, badges, button, mediaBadge,
       results.length >= 2
         ? `<span class="result-count" aria-label="${results.length} results">${results.length}</span>`
         : "";
-    return `<article class="card prompt-card ${selected === prompt.id ? "is-selected" : ""}" data-prompt-id="${prompt.id}"><button type="button" class="prompt-card-open" data-action="prompt" data-id="${prompt.id}" aria-label="Open ${esc(prompt.title)}${results.length ? `, ${results.length} result${results.length === 1 ? "" : "s"}` : ""}">${preview}${results[0] ? mediaBadge(results[0]) : ""}${count}${prompt.favorite ? '<span class="star" aria-label="Favorite"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m8 1.5 2 4 4.5.7-3.25 3.2.75 4.6L8 11.8l-4 2.2.75-4.6L1.5 6.2 6 5.5Z"/></svg></span>' : ""}<div class="card-body"><h3>${esc(prompt.title)}</h3><div class="prompt-card-meta">${esc(promptCardMeta(prompt))}</div></div></button>${button("card-pick-results", '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>', "card-add-result", `data-id="${prompt.id}" aria-label="Add result to ${esc(prompt.title)}" title="Add result"`)}</article>`;
+    return `<article class="card prompt-card ${selected === prompt.id ? "is-selected" : ""}" data-prompt-id="${prompt.id}"><button type="button" class="prompt-card-open" data-action="prompt" data-id="${prompt.id}" aria-label="Open ${esc(prompt.title)}${results.length ? `, ${results.length} result${results.length === 1 ? "" : "s"}` : ""}"><div class="prompt-cover">${preview}${results[0] ? mediaBadge(results[0]) : ""}${count}</div><div class="card-body"><h3>${esc(prompt.title)}</h3><div class="prompt-card-meta">${esc(promptCardMeta(prompt))}</div></div></button><div class="card-tools">
+      ${button("favorite-prompt", prompt.favorite ? "★" : "☆", "card-favorite", `data-id="${prompt.id}" aria-label="${prompt.favorite ? "Remove from" : "Add to"} favorites" aria-pressed="${!!prompt.favorite}"`)}
+      ${button("card-pick-results", "+", "card-add-result", `data-id="${prompt.id}" aria-label="Add result to ${esc(prompt.title)}" title="Add result"`)}
+      ${button("copy-prompt", copyIcon + "<span>Copy</span>", "card-copy", `data-id="${prompt.id}" aria-label="Copy prompt text for ${esc(prompt.title)}"`)}
+    </div></article>`;
   }
   function target() {
     // Only visible cards can receive paste, so filters/navigation cannot leave a stale target.
@@ -82,8 +86,9 @@ export function createPromptGrid({ main, asset, esc, badges, button, mediaBadge,
     const liveIds = new Set(allIds);
     for (const id of cachedCards.keys()) if (!liveIds.has(id)) cachedCards.delete(id);
     const width = main.clientWidth || Math.max(170, window.innerWidth - 200);
-    const columns = Math.max(1, Math.floor((width - 24 + 12) / ((window.innerWidth <= 1100 ? 145 : 170) + 12)));
-    const rows = Math.ceil((main.clientHeight || window.innerHeight) / (width / columns + 56));
+    const columns = window.innerWidth <= 700 ? 1 : window.innerWidth <= 1100 ? 2 : 3;
+    const cardWidth = Math.max(1, (width - 64 - 28 * (columns - 1)) / columns);
+    const rows = Math.ceil((main.clientHeight || window.innerHeight) / (cardWidth * 11 / 16 + 82));
     const fragment = document.createDocumentFragment();
     prompts.forEach((prompt, index) => {
       const signature = JSON.stringify(prompt) + promptCardMeta(prompt);

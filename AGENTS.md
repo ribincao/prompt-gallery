@@ -123,7 +123,7 @@ source), and a Windows port (see README).
 - The toolbar owns search; the sidebar label is Photos (internal `sources` IDs are unchanged).
   Main content is the page scroll container. Keep the title-bar traffic-light region clear.
 
-- Source and result edit dialogs share a two-column inspector. Folder and tag controls in
+- Source and result edit dialogs share a content-pane inspector: top actions and name, large preview, then metadata controls and linked results. Folder and tag controls in
   `controls.js` use hidden form values and dispose popovers when dialogs close or change.
   Keep popovers below header actions; Escape first closes a popover or reverts a title edit.
   Prompts have no Needs field any more (see below); bulk source-photo selection is unchanged.
@@ -154,3 +154,9 @@ The UI follows the approved Stitch **Lumina Studio — Quiet** design system. Se
 live at the top of `src/styles.css`, including the matching light palette. Use system fonts
 and local inline SVG icons only: no web fonts, CDNs, or remote UI resources. Preserve all
 existing actions, keyboard shortcuts and library behavior when adjusting presentation.
+
+Round 2 ports screen structure as well as tokens: page headings stay in content,
+prompt detail keeps the search toolbar visible, Photos keeps folders above its
+media grid, and Add results owns a fixed footer. Inspectors and vocabulary management
+fill the content pane while retaining dialog lifecycle. Do not restore the former
+all-pages toolbar-title extraction or append legacy CSS override layers.

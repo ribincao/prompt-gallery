@@ -64,17 +64,18 @@ function moveDialog() {
 function renderSources(items) {
   if (sourceFolder && !folders().some((f) => f.id === sourceFolder)) sourceFolder = null;
   const flat = !!(filter.length || query.trim());
-  visibleSources = flat ? items : items.filter((s) => folderOf(s) === sourceFolder);
+  visibleSources = flat || sourceFolder === null ? items : items.filter((s) => folderOf(s) === sourceFolder);
   selectedSources = new Set([...selectedSources].filter((id) => visibleSources.some((s) => s.id === id)));
-  const grid = !flat && sourceFolder === null;
   const folderCard = (id, name) => {
     const contents = library.sources.filter((s) => folderOf(s) === id);
     return `<article class="card folder-card" data-folder-target="${esc(id)}"><button data-action="open-folder" data-id="${esc(id)}">${contents[0]?.thumbnail ? `<img src="${asset(contents[0].thumbnail)}" alt="">` : `<span class="folder-cover">${lineIcon(uiIcons.folder)}</span>`}<div class="card-body"><h3>${esc(name)}</h3><small>${contents.length} items</small></div></button>${id ? button("folder-menu", "⋯", "folder-menu", `data-id="${esc(id)}" aria-label="Manage ${esc(name)}"`) : ""}</article>`;
   };
-  main.innerHTML = `<header class="page-header"><div><h1>${sourceFolder !== null && !flat ? `${button("source-root", "Photos", "back", 'data-folder-target=""')} › ${esc(folderLabel(sourceFolder))}` : "Photos"}</h1><span class="toolbar-count">${grid ? library.sources.length : visibleSources.length}</span></div><div class="actions">${!grid ? `${button("select-sources", sourceMode ? "Done" : "Select")}${sourceMode ? `<small>${selectedSources.size} selected</small>${button("move-sources", "Move to…", "", selectedSources.size ? "" : "disabled")}` : ""}` : ""}${button("paste", "Paste image")}${button("pick-sources", "+ Add photos", "primary")}</div></header>${warnings()}${!grid && folders().length ? `<div class="folder-drop-targets" aria-label="Move by dragging to a folder">${folders().map((f) => button("open-folder", esc(f.name), "chip", `data-id="${esc(f.id)}" data-folder-target="${esc(f.id)}"`)).join("")}</div>` : ""}<div class="grid">${grid ? folders().map((f) => folderCard(f.id, f.name)).join("") + (library.sources.some((s) => !folderOf(s)) ? folderCard("", "Unfiled") : "") + button("new-folder", `<span class="new-folder-icon" aria-hidden="true">${lineIcon(uiIcons.plus)}</span><span class="new-folder-label">New folder</span>`, "card new-folder") : visibleSources.map((s) => sourceCard(s)).join("")}</div>${!grid && !visibleSources.length ? '<p class="empty">No matching items. Drop files here or choose Add photos.</p>' : ""}`;
+  main.innerHTML = `<header class="page-header"><div><h1>${sourceFolder !== null && !flat ? `${button("source-root", "Photos", "back", 'data-folder-target=""')} / ${esc(folderLabel(sourceFolder))}` : "Photos"}</h1></div><div class="actions">${button("select-sources", sourceMode ? "Done" : "Select")}${sourceMode ? `<small>${selectedSources.size} selected</small>${button("move-sources", "Move to…", "", selectedSources.size ? "" : "disabled")}` : ""}${button("pick-sources", "+ Add photos", "primary")}${button("library-actions", moreIcon, "icon", 'aria-label="Library actions" aria-haspopup="menu"')}</div></header>${warnings()}<section class="folder-section" aria-label="Folders"><h2>Folders</h2><div class="grid folders-grid">${folders().map((f) => folderCard(f.id, f.name)).join("")}${library.sources.some((s) => !folderOf(s)) ? folderCard("", "Unfiled") : ""}${button("new-folder", `<span class="new-folder-icon" aria-hidden="true">${lineIcon(uiIcons.plus)}</span><span class="new-folder-label">New folder</span>`, "card new-folder")}</div></section><div class="grid photos-grid">${visibleSources.map((s) => sourceCard(s)).join("")}</div>${!visibleSources.length ? '<p class="empty">No matching items. Drop files here or choose Add photos.</p>' : ""}`;
+  for (const card of $$(".folder-card", main)) card.classList.toggle("active", !flat && sourceFolder === card.dataset.folderTarget);
+
 }
 
-const prompt = () => library?.prompts.find((p) => p.id === promptId);
+const prompt = (id = promptId) => library?.prompts.find((p) => p.id === id);
 const source = (id) => library?.sources.find((s) => s.id === id);
 const badges = (tags) => tags.map((t) => `<span class="badge">${esc(t)}</span>`).join("");
 const button = (action, label, cls = "", data = "") =>
@@ -103,7 +104,7 @@ function actionLabel(action, label) {
   return `${name === 'copy' ? copyIcon : lineIcon(uiIcons[name])}<span>${label.replace(/^[+★☆] /, '')}</span>`;
 }
 let copyFeedbackTimer;
-const promptGrid = createPromptGrid({ main, asset, esc, badges, button, mediaBadge, audioPlaceholder });
+const promptGrid = createPromptGrid({ main, asset, esc, button, copyIcon, mediaBadge, audioPlaceholder });
 const date = (text) => new Date(text).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const resultSelection = createResultSelection({ asset, esc, button, date });
 const photoPicker = (p, chosen = []) =>
@@ -170,9 +171,11 @@ async function task(fn) {
   }
 }
 let dialogControls = null;
+let incomingResultData = null;
 function showModal(title, body, submit) {
   dialogControls?.destroy();
   modal.classList.toggle("inspector-dialog", body.includes('class="item-inspector"'));
+  modal.classList.toggle("photo-inspector", body.includes('class="source-uses"'));
   modal.classList.toggle("add-results-dialog", title === "Add results");
   modalSubmit = submit;
   modal.classList.toggle("tag-manager", ["Manage tags", "Manage categories"].includes(title));
@@ -180,9 +183,11 @@ function showModal(title, body, submit) {
     `<div class="dialog-heading"><div class="dialog-header"><h2>${esc(title)}</h2></div><p id="modal-error" class="inline-error" role="alert"></p></div><form id="dialog-form">${body}</form>`;
   const actions = $(".form-actions", $("#dialog-form"));
   if (actions) {
-    $(".dialog-header").append(actions);
+    if (title === "Add results") $("#modal-content").append(actions);
+    else $(".dialog-header").append(actions);
     $("[type=submit]", actions).setAttribute("form", "dialog-form");
   }
+  if (title === "Add results") $(".dialog-header").insertAdjacentHTML("beforeend", button("close-modal", "✕", "icon", 'aria-label="Close add results"'));
   const text = $('#dialog-form textarea[name="text"]');
   if (text) {
     const grow = () => { text.style.height = "auto"; text.style.height = `${text.scrollHeight}px`; };
@@ -198,6 +203,15 @@ function showModal(title, body, submit) {
       return folder;
     },
   });
+  if (modal.classList.contains("inspector-dialog")) {
+    const header = $(".dialog-header", modal);
+    header.querySelector("h2").textContent = modal.classList.contains("photo-inspector")
+      ? (sourceFolder === null ? "Photos" : folderLabel(sourceFolder))
+      : "Result";
+    header.prepend(Object.assign(document.createElement("span"), { className: "inspector-back" }));
+    $(".inspector-back", header).innerHTML = button("close-modal", lineIcon(uiIcons.back), "icon", 'aria-label="Back to library"');
+    header.insertBefore($(".media-actions", modal), $(".form-actions", header));
+  }
   const media = $(".inspector-preview img, .inspector-preview video, .inspector-preview audio", modal);
   const metadata = $(".media-metadata", modal);
   if (media && metadata) {
@@ -217,6 +231,7 @@ function showModal(title, body, submit) {
 }
 function closeModal() {
   dialogControls?.destroy();
+  incomingResultData = null;
   modal.close();
   modalSubmit = null;
 }
@@ -240,6 +255,16 @@ function warnings() {
 function sourceCard(s) {
   return `<button class="card source-card ${s.id === selectedSource || selectedSources.has(s.id) ? "selected" : ""}" data-action="source" data-id="${s.id}" aria-label="Preview ${esc(sourceName(s))}">${mediaPoster(s, asset, esc, sourceName(s))}<div class="card-body"><h3>${esc(sourceName(s))}</h3>${filter.length || query.trim() ? `<small class="folder-label">${esc(folderLabel(folderOf(s)))}</small>` : ""}<div class="badges">${badges(s.tags)}</div></div></button>`;
 }
+function categorySymbol(name) {
+  const icons = {
+    design: '<path d="M8 2a6 6 0 1 0 0 12c2 0 0-2 1-3s4 1 5-3-2-6-6-6Z"/><path d="M5 6h.1M8 4.5h.1M11 6h.1"/>',
+    'story & cinematic': '<rect x="2" y="6" width="12" height="8" rx="1"/><path d="m2 6-.5-3 12-2 .5 3ZM5 2.5l2 2m2-3 2 2"/>',
+    portraits: '<circle cx="8" cy="6" r="3"/><path d="M2 14c1-5 11-5 12 0"/>',
+    architecture: '<path d="M2 14h12M3 14V4l6-2v12m0-7h4v7M5 6h1m-1 3h1"/>',
+    '3d renders': '<path d="m8 1.5 6 3.3v6.4l-6 3.3-6-3.3V4.8Zm-6 3.3L8 8l6-3.2M8 8v6.5"/>',
+  };
+  return (Object.hasOwn(icons, name.toLowerCase()) && icons[name.toLowerCase()]) || '<path d="M2 2h6l6 6-6 6-6-6Z"/><circle cx="5.5" cy="5.5" r=".75"/>';
+}
 function renderSidebar() {
   $("#prompt-count").textContent = library.prompts.length;
   $("#source-count").textContent = library.sources.length;
@@ -262,8 +287,8 @@ function renderSidebar() {
   const tags = [...usage.keys()].sort((a, b) => usage.get(b) - usage.get(a) || a.localeCompare(b));
   const shown = tagsExpanded ? tags : tags.slice(0, 6);
   for (const t of filter) if (!shown.includes(t)) shown.push(t);
-  $("#tags").innerHTML = `<button class="tag-filter ${!filter.length ? "active" : ""}" data-action="filter" data-tag="" aria-pressed="${!filter.length}">All ${label.toLowerCase()}</button>` + shown.map(t =>
-    `<button class="tag-filter ${filter.includes(t) ? "active" : ""}" data-action="filter" data-tag="${esc(t)}" aria-pressed="${filter.includes(t)}"><span class="tag-dot tone-${tagColor(t)}" aria-hidden="true"></span><span class="tag-label">${esc(t)}</span><span class="count">${usage.get(t)}</span></button>`).join("") +
+  $("#tags").innerHTML = `<button class="tag-filter ${!filter.length ? "active" : ""}" data-action="filter" data-tag="" aria-pressed="${!filter.length}">All</button>` + shown.map(t =>
+    `<button class="tag-filter ${filter.includes(t) ? "active" : ""}" data-action="filter" data-tag="${esc(t)}" aria-pressed="${filter.includes(t)}"><span class="category-icon" aria-hidden="true">${lineIcon(categorySymbol(t))}</span><span class="tag-label">${esc(t)}</span><span class="count">${usage.get(t)}</span></button>`).join("") +
     (tags.length > 6 ? `<button id="more-tags" aria-expanded="${tagsExpanded}">${tagsExpanded ? "Show less" : `${tags.length - shown.length} more`}</button>` : "");
   $("#more-tags")?.addEventListener("click", () => {
     expanded[view] = !tagsExpanded;
@@ -281,20 +306,20 @@ function render() {
     const target = $$('[data-grid-card]', main).find(el => el.dataset.action === focusKey.action && el.dataset.id === focusKey.id);
     target?.focus({ preventScroll: true });
   }
-  const header = $(".page-header", main);
-  if (!header) return;
+  const toolbar = $("#toolbar");
+  toolbar.classList.toggle("detail-toolbar", !!promptId);
+  toolbar.classList.toggle("photos-toolbar", view === "sources");
+  $("#search").placeholder = view === "sources" ? "Search photos, tags…" : "Search prompts…";
   const heading = $("#toolbar-heading"), actions = $("#toolbar-actions");
-  heading.replaceChildren(...header.firstElementChild.childNodes);
+  heading.replaceChildren(); actions.replaceChildren();
+  const header = $(".page-header", main);
+  if (!header || promptId) return;
   actions.replaceChildren(...$(".actions", header).childNodes);
-  const back = $(":scope > .back", main);
-  if (back) heading.prepend(back);
-  $("h1", heading)?.setAttribute("data-tauri-drag-region", "");
-  const metadata = $(".badges", heading);
-  if (metadata) {
-    metadata.classList.add("detail-tags");
-    $(".prompt-text-wrap", main)?.append(metadata);
+  if (view === "sources") {
+    heading.replaceChildren(...header.firstElementChild.childNodes);
+    header.remove();
   }
-  header.remove();
+
 }
 const expanded = {prompts: true, sources: true};
 const filters = {prompts: [], sources: []};
@@ -326,7 +351,7 @@ function renderView() {
     );
   });
   if (!isPrompts) { renderSources(items); return; }
-  main.innerHTML = `<header class="page-header"><div><h1>${favorites ? "Favorites" : filter.length ? esc(filter.join(" + ")) : "Prompts"}</h1><span class="toolbar-count">${items.length}</span></div><div class="actions">${!isPrompts ? button("paste", "Paste image") : ""}${button(isPrompts ? "new-prompt" : "pick-sources", isPrompts ? "+ New" : "+ Add photos", "primary")}</div></header>${warnings()}${items.length ? `<div class="grid"></div>` : `<section class="empty"><div class="hero-mark">${lineIcon(uiIcons.image)}</div><h2>${query || filter.length || favorites ? "Nothing matches yet" : isPrompts ? "Your next idea starts here" : "Bring your own inspiration"}</h2><p>${query || filter.length || favorites ? "Try a different search or clear your filters." : isPrompts ? "Save a prompt, then collect what it creates. You can also paste a block of prompt text here." : "Drop photos here, paste an image, or choose files. Originals are always copied and left untouched."}</p>${button(isPrompts ? "new-prompt" : "pick-sources", isPrompts ? "Create a prompt" : "Choose photos", "primary")}</section>`}`;
+  main.innerHTML = `<header class="page-header"><div><h1>${favorites ? "Favorites" : "Prompts"}</h1><p>${filter.length ? esc(filter.join(" · ")) : favorites ? "Favorite prompts" : "All prompts"}</p><span class="toolbar-count">${items.length} items</span></div><div class="actions">${!isPrompts ? button("paste", "Paste image") : ""}${button(isPrompts ? "new-prompt" : "pick-sources", isPrompts ? "New Prompt" : "+ Add photos", "primary")}${button("library-actions", moreIcon, "icon", 'aria-label="Library actions" aria-haspopup="menu"')}</div></header>${warnings()}${items.length ? `<div class="grid prompts-grid"></div>` : `<section class="empty"><div class="hero-mark">${lineIcon(uiIcons.image)}</div><h2>${query || filter.length || favorites ? "Nothing matches yet" : isPrompts ? "Your next idea starts here" : "Bring your own inspiration"}</h2><p>${query || filter.length || favorites ? "Try a different search or clear your filters." : isPrompts ? "Save a prompt, then collect what it creates. You can also paste a block of prompt text here." : "Drop photos here, paste an image, or choose files. Originals are always copied and left untouched."}</p>${button(isPrompts ? "new-prompt" : "pick-sources", isPrompts ? "Create a prompt" : "Choose photos", "primary")}</section>`}`;
   if (items.length) promptGrid.mount($(".grid", main), items, library.root, library.prompts.map(p => p.id));
   promptGrid.afterRender();
 }
@@ -354,7 +379,7 @@ function tryChips() {
     tags.map((t) => button("try-tag", `${esc(t)} <small>${usage.get(t) || 0}</small>`, `chip ${tryState.tags.includes(t) ? "active" : ""}`, `data-tag="${esc(t)}" aria-pressed="${tryState.tags.includes(t)}"`)).join("");
 }
 function tryPanel() {
-  const head = `<div class="section-header"><h2>Try with another photo</h2><div class="actions">${tryState.open ? button("copy-prompt", "Copy prompt") : ""}${button("toggle-try", tryState.open ? "Hide photos" : "Choose a photo…", "", `id="toggle-try" aria-expanded="${tryState.open}" aria-controls="try-panel"`)}</div></div>`;
+  const head = `<div class="section-header"><h2>Try with another photo</h2><div class="actions">${tryState.open ? button("copy-prompt", "Copy prompt") : ""}${button("toggle-try", lineIcon('<path d="m4 6 4 4 4-4"/>'), "try-toggle", `id="toggle-try" aria-label="${tryState.open ? "Hide photos" : "Choose a photo"}" aria-expanded="${tryState.open}" aria-controls="try-panel"`)}</div></div>`;
   if (!tryState.open) return `<section class="try-section">${head}</section>`;
   return `<section class="try-section">${head}<div id="try-panel"><div class="try-filters"><input id="try-search" type="search" placeholder="Search photos" value="${esc(tryState.query)}" autocomplete="off" aria-label="Search photos"><div class="chips" id="try-chips">${tryChips()}</div></div><small class="muted">Copy the prompt, then drag a photo into ChatGPT. Or click a photo and press ⌘C.</small><div class="grid try-grid" id="try-grid">${tryGrid()}</div></div></section>`;
 }
@@ -383,10 +408,7 @@ function renderPrompt() {
   const p = prompt();
   if (p.id !== tryPromptId) { tryPromptId = p.id; tryState.open = false; tryState.tags = []; tryState.query = ""; }
   resultSelection.begin(p.id, p.results);
-  main.innerHTML = `${button("back", "‹ All prompts", "back")}<header class="page-header"><div><h1>${esc(p.title)}</h1><div class="badges">${badges(p.categories)}</div></div><div class="actions">${button("favorite-prompt", p.favorite ? "★" : "☆", "", `aria-label="${p.favorite ? "Remove from" : "Add to"} favorites"`)}${button("edit-prompt", "Edit")}${button("prompt-menu", moreIcon, "", 'aria-label="More" title="More" aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}</div></header>${warnings()}<div class="prompt-text-wrap ${promptTextExpanded === p.id ? "expanded" : ""}"><pre class="prompt-text">${promptMarkup(p.text)}</pre>${button("copy-prompt", copyIcon, "prompt-copy", 'aria-label="Copy prompt" title="Copy prompt"')}${button("toggle-prompt-text", promptTextExpanded === p.id ? "Show less" : "Show more", "prompt-more", "hidden")}</div>${p.notes ? `<p class="muted">${esc(p.notes)}</p>` : ""}<section><div class="section-header"><h2>Results <small>(${p.results.length})</small></h2><div class="actions">${p.results.length ? resultSelection.toolbar() : ""}${button("add-result-menu", "+ Add result", "primary", 'aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}</div></div>${p.results.length ? `<div class="grid ${p.results.length <= 3 ? "results-grid-large" : ""}">${p.results.map((r) => resultSelection.card(r, p.id)).join("")}</div>` : '<p class="muted">Drop, paste, or choose a generated image to keep it with this prompt.</p>'}</section>${tryPanel()}`;
-  // Results lead; text, categories and the optional photo picker follow them.
-  const results = $("section", main), text = $(".prompt-text-wrap", main);
-  if (results && text) main.insertBefore(results, text);
+  main.innerHTML = `<header class="page-header detail-header"><div class="detail-title">${button("back", "‹ All prompts", "back")}<h1>${esc(p.title)}</h1>${button("favorite-prompt", p.favorite ? "★" : "☆", "icon", `aria-label="${p.favorite ? "Remove from" : "Add to"} favorites"`)}</div><div class="actions">${p.results.length ? resultSelection.toolbar() : ""}${button("add-result-menu", "+ Add result", "primary", 'aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}${button("edit-prompt", "Edit")}${button("prompt-menu", moreIcon, "icon", 'aria-label="More" title="More" aria-haspopup="menu" aria-expanded="false" aria-controls="context-menu"')}</div></header>${warnings()}<section class="results-section" aria-label="Results (${p.results.length})"><div class="grid results-grid">${p.results.map((r) => resultSelection.card(r, p.id)).join("")}</div>${!p.results.length ? '<p class="empty">Drop, paste, or choose a generated image to keep it with this prompt.</p>' : ""}</section><div class="prompt-text-wrap ${promptTextExpanded === p.id ? "expanded" : ""}"><pre class="prompt-text">${promptMarkup(p.text)}</pre>${button("copy-prompt", copyIcon, "prompt-copy", 'aria-label="Copy prompt" title="Copy prompt"')}${button("toggle-prompt-text", promptTextExpanded === p.id ? "Show less" : "Show more", "prompt-more", "hidden")}<div class="badges detail-tags">${badges(p.categories)}</div>${p.notes ? `<p class="muted prompt-note">${esc(p.notes)}</p>` : ""}</div>${tryPanel()}`;
   measurePromptText();
   requestAnimationFrame(measurePromptText);
 }
@@ -481,11 +503,11 @@ function editPrompt(existing = null, text = "") {
     },
   );
 }
-function inspector(item, name, fields, result) {
+function inspector(item, name, fields, result, related = "") {
   const copy = item.kind === "audio" ? "Copy audio" : item.kind === "video" ? "Copy video" : "Copy image";
   const data = `data-id="${esc(item.id)}"`;
   const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${path}"/></svg>`;
-  return `<div class="item-inspector"><div class="inspector-media"><div class="inspector-preview">${mediaPreview(item, asset, esc, name, "source-preview")}</div><div class="media-actions">${button(result ? "copy-result" : "copy-image", icon('M8 8h12v12H8z M16 8V4H4v12h4') + copy, "", data)}${button(result ? "reveal-result" : "reveal", icon('M3 7h7l2 2h9v11H3z M3 7V4h7l2 3') + 'Reveal', "", data)}${button(result ? "delete-result" : "delete-source", icon('M4 6h16 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7'), "danger trash-icon", `${data} title="Move to Trash" aria-label="Move to Trash"`)}</div></div><div class="inspector-details">${inlineName(name, esc, item.file || item.originalName || item.path)}<p class="media-metadata muted" data-original="${esc(item.originalName ? 'Original file: ' + item.originalName : 'Created ' + date(item.createdAt))}" data-duration="${item.durationSeconds || ''}"></p>${fields}</div></div>`;
+  return `<div class="item-inspector"><div class="inspector-identity">${inlineName(name, esc, item.file || item.originalName || item.path)}<p class="media-metadata muted" data-original="${esc(item.originalName ? 'Original file: ' + item.originalName : 'Created ' + date(item.createdAt))}" data-duration="${item.durationSeconds || ''}"></p></div><div class="inspector-media"><div class="inspector-preview">${mediaPreview(item, asset, esc, name, "source-preview")}</div><div class="media-actions">${button(result ? "copy-result" : "copy-image", icon('M8 8h12v12H8z M16 8V4H4v12h4') + copy, "primary", data)}${button(result ? "reveal-result" : "reveal", icon('M3 7h7l2 2h9v11H3z M3 7V4h7l2 3') + 'Reveal', "", data)}${button(result ? "delete-result" : "delete-source", icon('M4 6h16 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7'), "danger trash-icon", `${data} title="Move to Trash" aria-label="Move to Trash"`)}</div></div><div class="inspector-details">${fields}</div>${related}</div>`;
 }
 function openSource(id) {
   const s = source(id);
@@ -497,7 +519,7 @@ function openSource(id) {
   );
   showModal(
     sourceName(s),
-    `${inspector(s, sourceName(s), `${folderPicker(folderOf(s))}${tagTokens("tags", s.tags)}${field("Note", "note", s.note, { area: true })}<div class="source-uses"><h3>Used in ${uses.length} results</h3><div class="inspector-links">${uses.map(({p,r}) => button("result", `${mediaPoster(r, asset, esc, resultName(r,date))}<span class="sr-only">${esc(resultName(r,date))}</span>`, "inspector-thumb", `data-id="${esc(r.id)}" data-pid="${esc(p.id)}" title="${esc(p.title + ' · ' + resultName(r,date))}"`)).join("")}</div>${!uses.length ? '<small>No linked results yet.</small>' : ''}</div>`, false)}${footer("Save")}`,
+    `${inspector(s, sourceName(s), `${folderPicker(folderOf(s))}${tagTokens("tags", s.tags)}${field("Note", "note", s.note, { area: true })}`, false, `<div class="source-uses"><h3>Used in ${uses.length} results</h3><div class="inspector-links">${uses.map(({p,r}) => button("result", `${mediaPoster(r, asset, esc, resultName(r,date))}<span class="inspector-link-title">${esc(p.title)}</span><span class="sr-only">${esc(resultName(r,date))}</span>`, "inspector-thumb", `data-id="${esc(r.id)}" data-pid="${esc(p.id)}" title="${esc(p.title + ' · ' + resultName(r,date))}"`)).join("")}</div>${!uses.length ? '<small>No linked results yet.</small>' : ''}</div>`)}${footer("Save")}`,
 
     async (form) => {
       await invoke("update_source", {
@@ -549,13 +571,27 @@ async function chatFromClipboard() {
     return "";
   }
 }
+function incomingPreview(data) {
+  if (data.bytes) return `<img alt="Pasted result preview" src="data:image/png;base64,${btoa(Array.from(data.bytes, n => String.fromCharCode(n)).join(""))}">`;
+  const path = data.paths?.[0];
+  // The asset handler intentionally cannot read external, not-yet-imported paths.
+  const known = library.sources.find(s => s.path === path) || library.prompts.flatMap(p => p.results).find(r => r.path === path);
+  return known?.thumbnail ? `<img src="${asset(known.thumbnail)}" alt="Result preview">` : `${lineIcon(uiIcons.image)}<span title="${esc(path)}">${esc(path?.split("/").pop() || "Result")}</span><small>${data.paths?.length || 1} file${data.paths?.length === 1 ? "" : "s"} selected</small>`;
+}
+function appendIncomingResults(paths) {
+  if (!incomingResultData || !modal.open) return;
+  if (incomingResultData.bytes) { toast("Add the pasted image first, then add more files."); return; }
+  incomingResultData.paths = [...new Set([...incomingResultData.paths, ...paths])];
+  $(".incoming-preview", modal).innerHTML = incomingPreview(incomingResultData);
+}
 async function addResults(data, pid = promptId) {
   const targetPrompt = library.prompts.find((p) => p.id === pid);
   if (!targetPrompt) return;
   const chatUrl = await chatFromClipboard();
+  incomingResultData = data;
   showModal(
     "Add results",
-    `<p class="incoming-results">${lineIcon(uiIcons.folder)}<span>${(data.paths?.length ?? 1) === 1 ? "1 image" : `${data.paths.length} images`} ready to add to <strong>${esc(targetPrompt.title)}</strong>.</span></p>${photoPicker(targetPrompt, selectedSource ? [selectedSource] : [])}<div class="tag-editor">${field("Chat URL", "chatUrl", chatUrl, { hint: "Optional. Open this conversation later in your default browser." })}</div><div class="tag-editor">${field("Note", "note", "", { area: true })}</div>${footer("Add results")}`,
+    `<section class="incoming-field"><h3>Result Photo</h3><div class="incoming-results"><div class="incoming-preview">${incomingPreview(data)}</div>${button("append-results", `${lineIcon(uiIcons.image)}<span>${data.bytes ? "Pasted image ready" : "Drop more files"}</span><small>${data.bytes ? "Save this image to add more" : "or choose files…"}</small>`, "incoming-drop", data.bytes ? "disabled" : "")}</div></section>${photoPicker(targetPrompt, selectedSource ? [selectedSource] : [])}<div class="tag-editor">${field("Chat URL", "chatUrl", chatUrl, { hint: "Optional. Open this conversation later in your default browser." })}</div><div class="tag-editor">${field("Notes", "note", "", { area: true })}</div>${footer("Add")}`,
     async (form) => {
       const values = new FormData(form);
       try {
@@ -603,7 +639,7 @@ function renderLightbox() {
     return;
   }
   $("#lightbox-content").innerHTML =
-    `<div class="dialog-header viewer-header"><div class="actions">${button("close-lightbox", lineIcon(uiIcons.back), "icon", 'aria-label="Close result" title="Close result"')}<span class="viewer-title">${esc(library.prompts.find(p => p.id === lightPrompt)?.title || resultName(r, date))}</span></div><small>${lightIndex + 1} of ${lightItems.length}</small></div><div class="viewer-stage">${mediaPreview(r, asset, esc, resultName(r, date), "lightbox-image")}</div><div class="lightbox-footer"><div class="viewer-controls">${button("prev-result", "←", "icon", `aria-label="Previous result" ${lightIndex === 0 ? "disabled" : ""}`)}${button("next-result", "→", "icon", `aria-label="Next result" ${lightIndex === lightItems.length - 1 ? "disabled" : ""}`)}${button("favorite-result", lineIcon(uiIcons.star), `icon ${r.favorite ? "is-favorite" : ""}`, `aria-label="Favorite result" aria-pressed="${r.favorite}" title="Favorite"`)}<div class="image-sources">${r.sourcePhotos
+    `<div class="dialog-header viewer-header"><div class="actions">${button("close-lightbox", lineIcon(uiIcons.back), "icon", 'aria-label="Close result" title="Close result"')}<span class="viewer-title">${esc(library.prompts.find(p => p.id === lightPrompt)?.title || resultName(r, date))}</span></div><small>${lightIndex + 1} of ${lightItems.length}</small></div><div class="viewer-stage">${mediaPreview(r, asset, esc, resultName(r, date), "lightbox-image")}</div><div class="lightbox-footer"><div class="viewer-controls">${button("prev-result", "←", "icon", `aria-label="Previous result" ${lightIndex === 0 ? "disabled" : ""}`)}${button("next-result", "→", "icon", `aria-label="Next result" ${lightIndex === lightItems.length - 1 ? "disabled" : ""}`)}${button("favorite-result", lineIcon(uiIcons.star), `icon ${r.favorite ? "is-favorite" : ""}`, `aria-label="Favorite result" aria-pressed="${r.favorite}" title="Favorite"`)}<div class="viewer-sources"><span class="source-label">Source</span><div class="image-sources">${r.sourcePhotos
       .map((id) => {
         const s = source(id);
         return s
@@ -615,7 +651,7 @@ function renderLightbox() {
             )
           : pendingTrash?.kind === "source" && pendingTrash.id === id ? "" : '<span class="missing">Source photo missing</span>';
       })
-      .join("")}</div>${button("copy-result", r.kind === "audio" ? "Copy audio" : r.kind === "video" ? "Copy video" : "Copy image")}${r.chatUrl ? button("open-url", "Chat", "", `data-url="${esc(r.chatUrl)}" title="Open chat"`) : ""}<details class="viewer-menu"><summary aria-label="More result actions" title="More">${moreIcon}</summary><div>${button("edit-result", "Edit")}${button("delete-result", "Move to Trash", "danger")}${r.model ? `<small>${esc(r.model)}</small>` : ""}${r.note ? `<p>${esc(r.note)}</p>` : ""}</div></details></div><small class="viewer-name">${esc(resultName(r, date))}</small></div>`;
+      .join("")}</div></div>${button("copy-result", r.kind === "audio" ? "Copy audio" : r.kind === "video" ? "Copy video" : "Copy image")}${r.chatUrl ? button("open-url", "Chat", "", `data-url="${esc(r.chatUrl)}" title="Open chat"`) : ""}<details class="viewer-menu"><summary aria-label="More result actions" title="More">${moreIcon}</summary><div>${button("edit-result", "Edit")}${button("delete-result", "Move to Trash", "danger")}${r.model ? `<small>${esc(r.model)}</small>` : ""}${r.note ? `<p>${esc(r.note)}</p>` : ""}</div></details></div><small class="viewer-name">${esc(resultName(r, date))}</small></div>`;
   if (lightbox.open && focusedAction) {
     const target = $$('button:not(:disabled)', lightbox).find(b => b.dataset.action === focusedAction);
     (target || $('[data-action="close-lightbox"]', lightbox))?.focus();
@@ -815,6 +851,8 @@ function navigate(next) {
   render();
 }
 const actions = {
+  "append-results": async () => appendIncomingResults(await invoke("pick_image_files")),
+  "library-actions": (el) => openMenu(button("paste", "Paste image ⌘V"), el.getBoundingClientRect(), el),
   "undo-trash": () => undoTrash(),
   "close-modal": () => closeModal(),
   "close-lightbox": () => lightbox.close(),
@@ -882,8 +920,8 @@ const actions = {
   "folder-menu": (el) => folderMenu(el.dataset.id, el.getBoundingClientRect()),
   "copy-image": (el) => copyImage(el.dataset.id),
   reveal: (el) => invoke("reveal_in_finder", { path: source(el.dataset.id).path }),
-  "copy-prompt": async () => {
-    await navigator.clipboard.writeText(prompt().text);
+  "copy-prompt": async (el) => {
+    await navigator.clipboard.writeText(prompt(el?.dataset.id).text);
     const icon = $(".prompt-copy");
     if (icon) {
       clearTimeout(copyFeedbackTimer);
@@ -894,8 +932,8 @@ const actions = {
   },
   "add-result-menu": (el) => openMenu(button("pick-results", "Choose files…") + button("paste", "Paste image ⌘V"), el.getBoundingClientRect(), el),
   "prompt-menu": (el) => openMenu((prompt().sourceUrl ? button("open-url", "Open original source ↗", "", `data-url="${esc(prompt().sourceUrl)}"`) : "") + button("delete-prompt", "Move prompt to Trash", "danger"), el.getBoundingClientRect(), el),
-  "favorite-prompt": async () => {
-    const p = prompt();
+  "favorite-prompt": async (el) => {
+    const p = prompt(el?.dataset.id);
     await invoke("update_prompt", { id: p.id, meta: { ...p, favorite: !p.favorite }, text: p.text });
     await refresh();
   },
@@ -962,9 +1000,9 @@ document.addEventListener("click", async (e) => {
 $("#modal-content").addEventListener("submit", (e) => {
   e.preventDefault();
   dialogControls?.commit();
-  if (modalSubmit) task(() => modalSubmit(e.target));
+  if (modalSubmit) task(() => modalSubmit(e.target, e.submitter));
 });
-modal.addEventListener("close", () => dialogControls?.destroy());
+modal.addEventListener("close", () => { dialogControls?.destroy(); incomingResultData = null; });
 modal.addEventListener("cancel", (e) => {
   if (busy) e.preventDefault();
 });
@@ -994,37 +1032,53 @@ $("#favorites").addEventListener("click", () => {
 let managerCategories = false;
 let tagRows = [];
 let tagEdit = null;
-const tagUse = (row) => managerCategories ? `${row.prompts} prompts` : `${row.sources} photo${row.sources === 1 ? "" : "s"}`;
+const tagUse = (row) => row.category ? `${row.prompts} prompts` : `${row.sources} photo${row.sources === 1 ? "" : "s"}`;
 async function manageTags() {
   managerCategories = view === "prompts";
-  tagRows = await invoke(managerCategories ? "category_usage" : "tag_usage");
+  // Usage commands share the library lock, so read the vocabularies sequentially.
+  const tags = await invoke("tag_usage"), categories = await invoke("category_usage");
+  tagRows = [...tags.map(row => ({...row, category: false})), ...categories.map(row => ({...row, category: true}))];
   tagEdit = null;
-  showModal(managerCategories ? "Manage categories" : "Manage tags", `<div class="add-tag">${field(managerCategories ? "Add category" : "Add tag", "newTag")}<button type="submit" class="primary">Add</button></div><div id="tag-list" aria-label="${managerCategories ? "Categories" : "Tags"}"></div>`, async (form) => {
+  const section = category => {
+    const label = category ? "Categories" : "Tags", active = category === (view === "prompts");
+    return `<section class="manager-section" data-vocabulary="${category ? "categories" : "tags"}"><div class="manager-section-heading"><h3>${label}</h3><small>${category ? categories.length : tags.length} ${label.toLowerCase()}</small></div><div class="add-tag">${field(category ? "Add category" : "Add tag", active ? "newTag" : "otherTag")}<button type="submit" data-category="${category}" class="primary">${lineIcon(uiIcons.plus)} Add ${category ? "category" : "tag"}</button></div><div id="${active ? "tag-list" : "other-tag-list"}" class="vocabulary-list" data-category="${category}" aria-label="${label}"></div></section>`;
+  };
+  showModal(managerCategories ? "Manage categories" : "Manage tags", `<div class="manager-intro"><h1>Manage Tags &amp; Categories</h1><p>Organize tags and categories. Hover over an entry to rename or remove.</p></div>${section(false)}${section(true)}`, async (form, submitter) => {
     if (tagEdit) return;
-    const tag = form.elements.newTag.value.trim();
+    const field = document.activeElement?.closest('.manager-section');
+    managerCategories = submitter?.dataset.category !== undefined ? submitter.dataset.category === "true" : field ? field.dataset.vocabulary === "categories" : view === "prompts";
+    const input = form.elements[managerCategories === (view === "prompts") ? "newTag" : "otherTag"];
+    const tag = input.value.trim();
     if (!tag) throw new Error(`Enter a ${managerCategories ? "category" : "tag"} name.`);
     await changeTag("set_tags", { tags: [tag] });
   });
-  $(".dialog-header").insertAdjacentHTML("beforeend", button("close-modal", "Done"));
+  $(".dialog-header").insertAdjacentHTML("beforeend", '<input id="manager-search" type="search" placeholder="Search tags and categories…" aria-label="Search tags and categories">' + button("close-modal", "Done"));
+  $("#manager-search").addEventListener("input", filterTagRows);
   renderTagRows();
 }
+function filterTagRows() {
+  const q = ($("#manager-search")?.value || "").trim().toLowerCase();
+  for (const row of $$(".tag-row", modal)) row.hidden = !row.classList.contains("editing") && !row.dataset.name.toLowerCase().includes(q);
+}
 function renderTagRows() {
-  $("#tag-list").innerHTML = tagRows.map((row, index) => {
-    const editing = tagEdit?.tag === row.tag;
+  const rows = tagRows.map((row, index) => {
+    const editing = tagEdit?.tag === row.tag && tagEdit.category === row.category;
     let controls = `<span class="tag-name">${esc(row.tag)}</span><small>${tagUse(row)}</small><div class="actions"><button type="button" data-tag-op="rename" data-index="${index}">Rename</button><button type="button" data-tag-op="remove" data-index="${index}" class="danger">Remove</button></div>`;
     if (editing) {
       controls = tagEdit.mode === "rename"
         ? `<label class="field">Rename ${esc(row.tag)}<input id="rename-tag" value="${esc(tagEdit.to ?? row.tag)}" aria-label="New ${managerCategories ? "category" : "tag"} name"></label><p class="tag-confirm" aria-live="polite"></p><div class="actions"><button type="button" data-tag-op="confirm" data-index="${index}" class="primary">Save</button><button type="button" data-tag-op="cancel">Cancel</button></div>`
         : `<p>Remove '${esc(row.tag)}' from ${managerCategories ? `${row.prompts} prompts` : `${row.sources} photos`}? Photos, prompts and results are kept.</p><div class="actions"><button type="button" class="danger" data-tag-op="confirm" data-index="${index}">Remove</button><button type="button" data-tag-op="cancel">Cancel</button></div>`;
     }
-    return `<div class="tag-row ${editing ? "editing" : ""}">${controls}</div>`;
-  }).join("");
+    return {category: row.category, html: `<div class="tag-row ${editing ? "editing" : ""}" data-name="${esc(row.tag)}">${controls}</div>`};
+  });
+  for (const list of $$(".vocabulary-list", modal)) list.innerHTML = rows.filter(row => row.category === (list.dataset.category === "true")).map(row => row.html).join("");
+  filterTagRows();
   if (tagEdit?.mode === "rename") {
     const input = $("#rename-tag");
     input.addEventListener("input", () => {
       tagEdit.to = input.value.trim();
       tagEdit.confirmedMerge = false;
-      const merge = tagRows.some((r) => r.tag.toLowerCase() === tagEdit.to.toLowerCase() && r.tag !== tagEdit.tag);
+      const merge = tagRows.some((r) => r.category === managerCategories && r.tag.toLowerCase() === tagEdit.to.toLowerCase() && r.tag !== tagEdit.tag);
       $(".tag-confirm").textContent = merge ? `This will merge '${tagEdit.tag}' into '${tagEdit.to}' on ${managerCategories ? "prompt categories" : "photos"}.` : `Rename on ${managerCategories ? "prompt categories" : "photos"}.`;
     });
     input.dispatchEvent(new Event("input"));
@@ -1033,6 +1087,7 @@ function renderTagRows() {
   }
 }
 async function changeTag(command, args) {
+  const category = managerCategories;
   try {
     if (managerCategories) {
       command = ({set_tags:"set_categories", remove_tag:"remove_category", rename_tag:"rename_category"})[command];
@@ -1040,15 +1095,19 @@ async function changeTag(command, args) {
     }
     const result = await invoke(command, args);
     const from = (args.tag ?? args.from ?? "").toLowerCase();
-    if (filter.some((t) => t.toLowerCase() === from)) {
+    const filterView = category ? "prompts" : "sources";
+    let activeFilter = view === filterView ? filter : filters[filterView];
+    if (activeFilter.some((t) => t.toLowerCase() === from)) {
       const names = managerCategories ? library.categories : library.tags;
       const to = args.to ? names.find(t => t.toLowerCase() === args.to.toLowerCase()) || args.to : null;
-      filter = [...new Set(filter.flatMap((t) => t.toLowerCase() !== from ? [t] : to ? [to] : []))];
+      activeFilter = [...new Set(activeFilter.flatMap((t) => t.toLowerCase() !== from ? [t] : to ? [to] : []))];
+      filters[filterView] = activeFilter;
+      if (view === filterView) filter = activeFilter;
     }
     await refresh();
     await manageTags();
     if (result) {
-      const message = managerCategories ? `Updated ${result.prompts} prompts.` : `Updated ${result.sources} photos.`;
+      const message = category ? `Updated ${result.prompts} prompts.` : `Updated ${result.sources} photos.`;
       $("#modal-error").textContent = [message, ...(result.warnings || [])].join(" ");
     }
   } catch (error) {
@@ -1065,7 +1124,8 @@ $("#modal-content").addEventListener("click", (e) => {
   const row = tagRows[Number(el.dataset.index)];
   if (el.dataset.tagOp === "cancel") { tagEdit = null; renderTagRows(); return; }
   if (el.dataset.tagOp !== "confirm") {
-    tagEdit = { tag: row.tag, mode: el.dataset.tagOp };
+    managerCategories = row.category;
+    tagEdit = { tag: row.tag, category: row.category, mode: el.dataset.tagOp };
     renderTagRows();
     return;
   }
@@ -1073,7 +1133,7 @@ $("#modal-content").addEventListener("click", (e) => {
     if (tagEdit.mode === "remove") return changeTag("remove_tag", { tag: row.tag });
     const to = $("#rename-tag").value.trim();
     if (!to) throw new Error(`${managerCategories ? "Category" : "Tag"} names cannot be empty.`);
-    const merge = tagRows.some((r) => r.tag.toLowerCase() === to.toLowerCase() && r.tag !== row.tag);
+    const merge = tagRows.some((r) => r.category === managerCategories && r.tag.toLowerCase() === to.toLowerCase() && r.tag !== row.tag);
     if (merge && !tagEdit.confirmedMerge) {
       tagEdit.confirmedMerge = true;
       el.textContent = "Confirm merge";
@@ -1121,7 +1181,7 @@ document.addEventListener("keydown", (e) => {
   if (modal.open && e.key === "Enter" && !e.isComposing &&
       ((e.metaKey || e.ctrlKey) || e.target.matches("input:not([type=checkbox])"))) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || e.target.id === "manager-search") return;
     const inline = e.target.closest(".tag-row")?.querySelector('[data-tag-op="confirm"]');
     if (inline) inline.click();
     else $("#dialog-form").requestSubmit();
@@ -1235,6 +1295,12 @@ async function start() {
   await listen("tauri://drag-drop", (event) => {
     $$(".folder-drop-active").forEach((el) => el.classList.remove("folder-drop-active"));
     main.classList.remove("drop-active");
+    if (modal.open && incomingResultData && !busy) {
+      const paths = event.payload.paths.filter(p => /\.(jpe?g|png|webp|heic|gif|mp4|mov|m4v|mp3|m4a|aac|wav|aif|aiff|flac)$/i.test(p));
+      if (paths.length) appendIncomingResults(paths);
+      return;
+    }
+    if (modal.open || lightbox.open) return;
     const card = promptGrid.hitTest(event.payload.position);
     promptGrid.clearDrop();
     if (busy) return;
@@ -1314,15 +1380,20 @@ const gridButtons = grid => [...grid.children].map(card => card.matches('button'
 function prepareGrids() {
   for (const grid of $$('.grid', main)) {
     const buttons = gridButtons(grid);
-    const current = buttons.find(b => b === document.activeElement) || buttons.find(b => b.tabIndex === 0 && b.dataset.gridCard) || buttons[0];
+    const current = buttons.find(b => b === document.activeElement || b.closest('.prompt-card')?.contains(document.activeElement)) || buttons.find(b => b.tabIndex === 0 && b.dataset.gridCard) || buttons[0];
     for (const b of buttons) { b.dataset.gridCard = 'true'; b.tabIndex = b === current ? 0 : -1; }
-    for (const b of $$('button', grid)) if (!buttons.includes(b)) b.tabIndex = -1;
+    for (const b of $$('button', grid)) {
+      if (!buttons.includes(b)) b.tabIndex = b.closest('.prompt-card')?.contains(current) ? 0 : -1;
+    }
   }
 }
 new MutationObserver(() => { if (!window.document) return; prepareImages(); prepareGrids(); }).observe(document.body, { childList: true, subtree: true });
 main.addEventListener('focusin', e => {
   const grid = e.target.closest('.grid');
-  if (grid) for (const b of gridButtons(grid)) b.tabIndex = b === e.target ? 0 : -1;
+  if (!grid) return;
+  const card = e.target.closest('.prompt-card');
+  for (const b of gridButtons(grid)) b.tabIndex = b === e.target || card?.contains(b) ? 0 : -1;
+  for (const b of $$('.card-tools button', grid)) b.tabIndex = card?.contains(b) ? 0 : -1;
 });
 let previewReturn = null, photoPreview = false;
 function restorePreviewFocus() {

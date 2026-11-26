@@ -91,8 +91,8 @@ try {
   assert.notEqual($(".nav.active").className, $(".tag-filter.active").className);
   const css = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
   assert.match(css, /\.tag-filter\.active \{ background: var\(--filter-active-bg\)/);
-  assert.match(css, /\.nav\.active \{ background: var\(--soft\)/);
-  assert.match(css, /#favorites\.active svg \{ fill: currentColor/);
+  assert.match(css, /\.nav\.active \{ background: var\(--filter-active-bg\)/);
+  assert.match(css, /#favorites\.active svg, \.is-favorite svg \{ fill: currentColor/);
   assert.equal($("#library-path").textContent, "Prompt Library");
   assert.equal($("#library-path").title, w.testState.lib.root);
   assert.ok($("#library-path svg"));
@@ -139,11 +139,11 @@ try {
   const originalTags = [...w.testState.lib.categories];
   w.testState.lib.categories.push(...Array.from({length: 8}, (_, i) => `extra-${i}`));
   await click("#reload");
-  assert.equal(d.querySelectorAll("#tags .tag-dot").length, originalTags.length + 8, "all tags shown by default");
+  assert.equal(d.querySelectorAll("#tags .category-icon").length, originalTags.length + 8, "all tags shown by default");
   assert.equal($("#more-tags").getAttribute("aria-expanded"), "true");
   await click("#more-tags");
   assert.equal(w.localStorage.getItem("gallery-categories-collapsed"), "true");
-  assert.equal(d.querySelectorAll("#tags .tag-dot").length, 6);
+  assert.equal(d.querySelectorAll("#tags .category-icon").length, 6);
   await click("#more-tags");
   assert.equal(w.localStorage.getItem("gallery-categories-collapsed"), "false");
   w.testState.lib.categories = originalTags;
@@ -196,7 +196,7 @@ try {
   input("text", text);
   await addTag("categories", "watercolor");
   await save();
-  assert.equal($("#toolbar h1").textContent, "Portrait <test>");
+  assert.equal($("#main .detail-header h1").textContent, "Portrait <test>");
   assert.equal($("#suggested-photos"), null);
   assert.equal(d.querySelectorAll("test").length, 0);
   await act("copy-prompt");
@@ -259,7 +259,7 @@ try {
   assert.equal($(".source-option-name").textContent, "Kujira <bucket>");
   await save();
   assert.equal(w.testState.lib.prompts[0].results[0].sourcePhotos.length, 1);
-  assert.ok($(".results-grid-large .result-card"));
+  assert.ok($(".results-grid .result-card"));
   await act("result");
   assert.match($(".linked-source").textContent, /Kujira <bucket>/);
   assert.ok($(".viewer-stage .lightbox-image"));
@@ -578,7 +578,7 @@ try {
   await click(`.result-card[data-id="${newResult.id}"]`);
   assert.equal(d.querySelectorAll(".linked-source img").length, 2);
   await act("light-source");
-  assert.match($("#modal-content h2").textContent, /Group/);
+  assert.match($(".inspector-identity [name=name]").value, /Group/);
   await act("close-modal");
   await click(`.result-card[data-id="${newResult.id}"]`);
   await act("edit-result");
@@ -600,8 +600,9 @@ try {
   const before = first.results.map((r) => ({ ...r, sourcePhotos: [...r.sourcePhotos] }));
   await click("#reload");
   await act("select-results");
-  assert.ok($("#toolbar [data-action=prompt-menu]"));
-  assert.equal($("#main .page-header"), null);
+  assert.ok($("#main .detail-header [data-action=prompt-menu]"));
+  assert.ok($("#main .detail-header"));
+  assert.equal($("#toolbar").hidden, false);
   const resultButtons = [...d.querySelectorAll(".result-card")];
   resultButtons[0].click();
   await tick();
@@ -639,33 +640,33 @@ try {
   $("#main").scrollTop = 123;
   first.title = "Changed by CLI";
   emitChange();
-  await wait(() => $("#toolbar h1")?.textContent === "Changed by CLI", "external refresh");
+  await wait(() => $("#main .detail-header h1")?.textContent === "Changed by CLI", "external refresh");
   assert.equal($("#main").scrollTop, 123);
-  const sameHeader = $("#toolbar h1");
+  const sameHeader = $("#main .detail-header h1");
   emitChange();
   await tick();
-  assert.equal($("#toolbar h1"), sameHeader, "unchanged watcher snapshot must not redraw");
+  assert.equal($("#main .detail-header h1"), sameHeader, "unchanged watcher snapshot must not redraw");
   await act("edit-prompt");
   input("title", "Unsaved draft");
   first.title = "Deferred external change";
   emitChange();
   await tick();
   assert.equal($("#dialog-form [name=title]").value, "Unsaved draft");
-  assert.equal($("#toolbar h1").textContent, "Changed by CLI");
+  assert.equal($("#main .detail-header h1").textContent, "Changed by CLI");
   await act("close-modal");
-  await wait(() => $("#toolbar h1")?.textContent === "Deferred external change", "deferred dialog refresh");
+  await wait(() => $("#main .detail-header h1")?.textContent === "Deferred external change", "deferred dialog refresh");
   await click(".result-card");
   first.title = "Deferred lightbox change";
   emitChange();
   await tick();
-  assert.equal($("#toolbar h1").textContent, "Deferred external change");
+  assert.equal($("#main .detail-header h1").textContent, "Deferred external change");
   await act("close-lightbox");
-  await wait(() => $("#toolbar h1")?.textContent === "Deferred lightbox change", "deferred lightbox refresh");
-  const oldHeader = $("#toolbar h1");
+  await wait(() => $("#main .detail-header h1")?.textContent === "Deferred lightbox change", "deferred lightbox refresh");
+  const oldHeader = $("#main .detail-header h1");
   first.title = "Wrong library event";
   w.testState.listeners["library-changed"]({ payload: "/different/library" });
   await tick();
-  assert.equal($("#toolbar h1"), oldHeader);
+  assert.equal($("#main .detail-header h1"), oldHeader);
   await act("edit-prompt");
   assert.ok($(".dialog-header .form-actions [type=submit][form=dialog-form]"));
   assert.equal($("#dialog-form .form-actions"), null);
@@ -764,7 +765,7 @@ try {
   await click("#nav-sources");
   $("#search").value = ""; $("#search").dispatchEvent(new w.Event("input"));
   await click('[data-action="filter"][data-tag=""]');
-  assert.ok($(".folder-card")); assert.equal($(".source-card"), null);
+  assert.ok($(".folder-card")); assert.ok($(".source-card"));
   await act("new-folder"); input("name", "Family"); await save();
   const fid = w.testState.lib.folders[0].id;
   await click(`[data-action="open-folder"][data-id="${fid}"]`);
@@ -780,7 +781,7 @@ try {
   assert.equal(w.testState.lib.sources[0].folder, null);
   await act("source-root");
   $("#search").value = "Original"; $("#search").dispatchEvent(new w.Event("input"));
-  assert.ok($(".source-card")); assert.equal($(".folder-card"), null);
+  assert.ok($(".source-card")); assert.ok($(".folder-card"));
   assert.equal($(".folder-label").textContent, "Unfiled");
   $("#search").value = ""; $("#search").dispatchEvent(new w.Event("input"));
   assert.ok($(".folder-card"));
@@ -930,10 +931,12 @@ try {
   keypress(cards[1],'Home'); assert.equal(d.activeElement,cards[0]);
   keypress(cards[0],'End'); assert.equal(d.activeElement,cards[3]);
   assert.equal(cards.filter(c=>c.tabIndex===0).length,1);
-  assert.ok([...d.querySelectorAll('.card-add-result')].every(c=>c.tabIndex===-1));
+  assert.equal(d.querySelectorAll('.card-copy[tabindex="0"]').length, 1);
+  await click('.card-copy[tabindex="0"]');
+  assert.equal(w.testState.copied, w.testState.lib.prompts.find(p => p.id === cards[3].dataset.id).text);
   keypress(cards[3],' '); assert.ok($('#lightbox').open);
   keypress(d.activeElement,' '); assert.equal($('#lightbox').open,false); assert.equal(d.activeElement,cards[3]);
-  keypress(cards[3],'Enter'); await tick(); assert.match($('#toolbar-heading').textContent,/Other/);
+  keypress(cards[3],'Enter'); await tick(); assert.match(($('#main .detail-header') || $('#toolbar-heading')).textContent,/Other/);
   // Results and Try photos use the same roving contract, with Space previews.
   const results = [...d.querySelectorAll('#main .result-card')];
   results[0].focus(); keypress(results[0],'End'); assert.equal(d.activeElement,results[1]);
@@ -977,9 +980,9 @@ try {
     keypress($('#palette-search'),'Enter'); await tick();
     assert.equal($('#palette').open,false);
     if(expected==='photo') { assert.ok($('#modal').open); await act('close-modal'); }
-    if(expected==='prompt') assert.match($('#toolbar-heading').textContent,/Alpha prefix/);
+    if(expected==='prompt') assert.match(($('#main .detail-header') || $('#toolbar-heading')).textContent,/Alpha prefix/);
     if(expected==='category'||expected==='tag') assert.ok($(`[data-action=filter][data-tag="${term}"].active`));
-    if(expected==='folder') assert.match($('#toolbar-heading').textContent,/Alpha folder/);
+    if(expected==='folder') assert.match(($('#main .detail-header') || $('#toolbar-heading')).textContent,/Alpha folder/);
   }
   // Photos: immediate hiding, watcher filtering, text undo isolation, button undo.
   await click('[data-action=source][data-id=photo-0]');
@@ -1054,16 +1057,89 @@ try {
   for(const group of d.querySelectorAll('#palette [role=group]')) assert.ok(group.querySelectorAll('[role=option]').length<=8);
   const mouseRow=$('#palette-option-1'); mouseRow.dispatchEvent(new w.MouseEvent('mouseover',{bubbles:true}));
   assert.equal($('#palette-search').getAttribute('aria-activedescendant'),mouseRow.id);
-  mouseRow.click(); assert.equal($('#palette').open,false); assert.match($('#toolbar-heading').textContent,/The Alpha word/);
+  mouseRow.click(); assert.equal($('#palette').open,false); assert.match(($('#main .detail-header') || $('#toolbar-heading')).textContent,/The Alpha word/);
   lib.categories=savedCategories; lib.tags=savedTags; lib.folders=savedFolders;
 
   console.log('PASS: deferred Trash/Undo/timeout/second action/watcher/failure/library switch; grid arrows/Home/End/Enter/Space/focus; Cmd+1–3; palette grouping/ranking/keyboard destinations/focus; complete/error images');
 
+  {
+  // Stitch structure: headings belong to the page, sheet actions stay outside its scroll area.
+  await click('#nav-prompts');
+  assert.ok($('#main > .page-header h1'));
+  assert.equal($('#toolbar-heading').textContent, '');
+  assert.match($('#toolbar-actions').textContent, /New Prompt/);
+  assert.ok($('.prompt-card-open > .prompt-cover'));
+  assert.ok($('.prompt-card-open > .card-body'));
+  await click('.prompt-card-open');
+  assert.equal($('#toolbar').hidden, false);
+  assert.ok($('.detail-title [data-action=favorite-prompt]'));
+  assert.ok($('.results-section').compareDocumentPosition($('.prompt-text-wrap')) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok($('.prompt-text-wrap').compareDocumentPosition($('.try-section')) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.equal($('#toggle-try').getAttribute('aria-expanded'), 'false');
+  await act('add-result-menu'); await act('pick-results');
+  assert.ok($('#modal.add-results-dialog'));
+  assert.ok($('#modal-content > .form-actions [type=submit][form=dialog-form]'));
+  assert.equal($('.dialog-heading .form-actions'), null);
+  assert.ok($('.incoming-preview'));
+  assert.ok($('.picker-heading .picker-count'));
+  assert.ok($('.source-picker .picker-search'));
+  input('note', 'Keep this draft while appending');
+  const importsBefore = w.testState.calls.filter(c => c.cmd === 'add_results').length;
+  w.testState.listeners['tauri://drag-drop']({payload: {paths: ['/tmp/another.png'], position: {x: 20, y: 20}}});
+  assert.match($('.incoming-preview').textContent, /2 files selected/);
+  assert.equal($('[name=note]').value, 'Keep this draft while appending');
+  await act('append-results'); // the picker returns the already selected original; no duplicate
+  assert.match($('.incoming-preview').textContent, /2 files selected/);
+  await act('close-modal');
+  assert.equal(w.testState.calls.filter(c => c.cmd === 'add_results').length, importsBefore, 'cancel never imports staged files');
+  await act('add-result-menu'); await act('pick-results');
+  w.testState.listeners['tauri://drag-drop']({payload: {paths: ['/tmp/another.png'], position: {x: 20, y: 20}}});
+  await save();
+  assert.deepEqual([...w.testState.calls.filter(c => c.cmd === 'add_results').at(-1).args.paths], ['/tmp/original.png', '/tmp/another.png']);
+  await click('#nav-sources');
+  assert.ok($('.folder-section + .photos-grid'));
+  assert.ok($('.folders-grid [data-action=new-folder]'));
+  await click('.source-card');
+  assert.ok($('.dialog-header .media-actions [data-action=copy-image]'));
+  assert.ok($('.item-inspector > .inspector-identity'));
+  assert.ok($('.item-inspector > .source-uses'));
+  assert.ok($('.inspector-media').compareDocumentPosition($('.inspector-details')) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+  await act('close-modal');
+
+  // Identically named tags and categories must remain independent in the combined manager.
+  w.testState.lib.tags.push('Shared design name');
+  w.testState.lib.categories.push('Shared design name');
+  await click('#manage-tags');
+  assert.equal(d.querySelectorAll('.manager-section').length, 2);
+  const categoryRow = [...d.querySelectorAll('[data-vocabulary=categories] .tag-row')].find(r => r.dataset.name === 'Shared design name');
+  categoryRow.querySelector('[data-tag-op=rename]').click();
+  assert.equal(d.querySelectorAll('.tag-row.editing').length, 1);
+  $('#rename-tag').value = 'Category renamed';
+  $('#rename-tag').dispatchEvent(new w.Event('input'));
+  await click('[data-tag-op=confirm]');
+  assert.ok(w.testState.lib.tags.includes('Shared design name'));
+  assert.ok(w.testState.lib.categories.includes('Category renamed'));
+  assert.ok(!w.testState.lib.categories.includes('Shared design name'));
+  $('#manager-search').value = 'Category renamed';
+  $('#manager-search').dispatchEvent(new w.Event('input'));
+  assert.equal([...d.querySelectorAll('.tag-row')].filter(r => !r.hidden).length, 1);
+  const categoryInput = $('[data-vocabulary=categories] input');
+  categoryInput.value = 'Added from Photos manager';
+  const categorySubmit = $('[data-vocabulary=categories] [type=submit]');
+  $('#dialog-form').dispatchEvent(new w.SubmitEvent('submit', {bubbles: true, cancelable: true, submitter: categorySubmit}));
+  await wait(() => $('#busy').hidden, 'add category from Photos manager');
+  assert.ok(w.testState.lib.categories.includes('Added from Photos manager'));
+  assert.ok(!w.testState.lib.tags.includes('Added from Photos manager'));
+  await act('close-modal');
+  await click('#nav-prompts'); await click('.prompt-card-open');
+  console.log('PASS: Stitch screen order, independent detail header, staged-file append/dedup/cancel/save, footer actions, folder strip plus photos, page inspector, combined manager vocabulary isolation/search');
+
+  }
   const style = d.createElement("style");
   style.textContent = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
   d.head.append(style);
   assert.equal(w.getComputedStyle(d.documentElement).colorScheme, "light");
-  assert.equal(w.getComputedStyle($("#toolbar button" )).appearance, "none");
+  assert.equal(w.getComputedStyle($("#main .detail-header button" )).appearance, "none");
   console.log("PASS: retained prompt/image nodes, eager first screen, changed-record refresh, no suggested photos section, folder content and explicit light control scheme");
   console.log("PASS: toolbar search, Photos label, tag expansion persistence, audio tiles and source/result players");
   console.log("PASS: folder grid, breadcrumb, import membership, Move to, cross-folder filters, rename/delete, extension-free names, source/result video cards and playback controls");
